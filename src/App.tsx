@@ -5,6 +5,7 @@ import MenuBackdrop from './ui/components/MenuBackdrop';
 import { diagnosticsEnabled } from './game/scene/diagnostics';
 import AudioBridge from './systems/AudioBridge';
 import UpdateToast from './ui/components/UpdateToast';
+import ConsentBanner from './ui/components/ConsentBanner';
 
 // Secondary screens load on demand; the home screen and backdrop are eager.
 const InstructionsScreen = lazy(() => import('./ui/screens/InstructionsScreen'));
@@ -29,7 +30,11 @@ const RouteLoading = () => (
 const App: React.FC = () => (
   <Router basename={import.meta.env.BASE_URL}>
     <AudioBridge />
-    <UpdateToast />
+    {/* One bottom stack for notices: the update notice first, the consent banner below it. */}
+    <div className="pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 flex flex-col gap-2">
+      <UpdateToast />
+      <ConsentBanner />
+    </div>
     <Backdrop />
     <Suspense fallback={<RouteLoading />}>
       <Routes>

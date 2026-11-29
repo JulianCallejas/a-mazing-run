@@ -6,6 +6,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 /**
  * Offers a reload when a new version is ready. It is hidden during a run so an
  * update never interrupts the game; it appears once the player is back on a menu.
+ * Positioning belongs to the shared bottom stack in App, so it never overlaps other notices.
  */
 const UpdateToast: React.FC = () => {
   const { pathname } = useLocation();
@@ -21,7 +22,7 @@ const UpdateToast: React.FC = () => {
   return (
     <div
       role="status"
-      className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 mx-auto max-w-md panel p-4 flex items-center gap-3"
+      className="pointer-events-auto mx-auto w-full max-w-md panel p-4 flex items-center gap-3"
     >
       <p className="flex-1 text-sm text-parchment-100">A new version is available.</p>
       <button type="button" className="btn btn-primary px-3 py-2" onClick={() => void updateServiceWorker(true)}>
