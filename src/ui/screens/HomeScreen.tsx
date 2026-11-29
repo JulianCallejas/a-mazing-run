@@ -115,12 +115,12 @@ const HomeScreen: React.FC = () => {
             Score ×{selected.multiplier} on {selected.label} · the closer to a perfect run, the higher the score
           </p>
 
-          <nav className="mt-4 grid grid-cols-2 gap-2.5" aria-label="More">
-            <button type="button" className="btn btn-ghost py-2.5" onClick={() => navigate('/instructions')}>
+          <nav className="mt-4 grid grid-cols-1 min-[28rem]:grid-cols-2 gap-2.5" aria-label="More">
+            <button type="button" className="btn btn-ghost py-2.5 whitespace-nowrap" onClick={() => navigate('/instructions')}>
               <ScrollText className="w-4 h-4" aria-hidden="true" />
               How to Play
             </button>
-            <button type="button" className="btn btn-ghost py-2.5" onClick={() => navigate('/about')}>
+            <button type="button" className="btn btn-ghost py-2.5 whitespace-nowrap" onClick={() => navigate('/about')}>
               <DoorOpen className="w-4 h-4" aria-hidden="true" />
               Lore & Credits
             </button>
