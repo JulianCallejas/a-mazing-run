@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { devtools } from 'zustand/middleware';
+import { createJSONStorage, devtools, persist } from 'zustand/middleware';
+import { GAME_CONFIG } from '../utils/constants';
 import type { CameraMode } from '../game/core/controls';
 import type { Difficulty, VisualEffect } from '../game/core/scoring';
 
@@ -12,12 +13,14 @@ export interface SettingsState {
   visualEffect: VisualEffect;
   cameraMode: CameraMode;
   soundEnabled: boolean;
+  vibrationEnabled: boolean;
   musicEnabled: boolean;
   soundVolume: number;
   musicVolume: number;
 }
 
 interface SettingsActions {
+  toggleVibration: () => void;
   setDifficulty: (difficulty: Difficulty) => void;
   setVisualEffect: (effect: VisualEffect) => void;
   setCameraMode: (mode: CameraMode) => void;
@@ -33,6 +36,7 @@ export const initialSettings: SettingsState = {
   visualEffect: 'NONE',
   cameraMode: 'third-person',
   soundEnabled: true,
+  vibrationEnabled: true,
   musicEnabled: true,
   soundVolume: 0.7,
   musicVolume: 0.5,
@@ -40,8 +44,46 @@ export const initialSettings: SettingsState = {
 
 const clampVolume = (volume: number) => Math.min(1, Math.max(0, volume));
 
+export const SETTINGS_STORAGE_KEY = 'amazing-run-settings';
+
+const isKey = (record: object, value: unknown): value is string =>
+  typeof value === 'string' && Object.prototype.hasOwnProperty.call(record, value);
+
+/**
+ * Keeps only well-formed saved settings, so a stale, edited or damaged entry can
+ * never put the store into an unknown state; anything invalid falls back to defaults.
+ */
+export const sanitizeSettings = (raw: unknown): Partial<SettingsState> => {
+  if (typeof raw !== 'object' || raw === null) return {};
+  const saved = raw as Record<string, unknown>;
+  const out: Partial<SettingsState> = {};
+  if (isKey(GAME_CONFIG.DIFFICULTY, saved.difficulty)) out.difficulty = saved.difficulty as Difficulty;
+  if (isKey(GAME_CONFIG.VISUAL_EFFECTS, saved.visualEffect)) out.visualEffect = saved.visualEffect as VisualEffect;
+  if (saved.cameraMode === 'third-person' || saved.cameraMode === 'aerial') out.cameraMode = saved.cameraMode;
+  for (const key of ['soundEnabled', 'vibrationEnabled', 'musicEnabled'] as const) {
+    if (typeof saved[key] === 'boolean') out[key] = saved[key];
+  }
+  for (const key of ['soundVolume', 'musicVolume'] as const) {
+    const value = saved[key];
+    if (typeof value === 'number' && Number.isFinite(value)) out[key] = clampVolume(value);
+  }
+  return out;
+};
+
+/** localStorage can be missing or throw (private mode, blocked site data); persistence is then skipped. */
+const settingsStorage = createJSONStorage<SettingsState>(() => {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined as unknown as Storage;
+  }
+});
+
+const SETTINGS_KEYS = Object.keys(initialSettings) as (keyof SettingsState)[];
+
 const useGameStore = create<SettingsState & SettingsActions>()(
   devtools(
+    persist(
     (set) => ({
       ...initialSettings,
       setDifficulty: (difficulty) => set({ difficulty }, false, 'setDifficulty'),
@@ -54,10 +96,20 @@ const useGameStore = create<SettingsState & SettingsActions>()(
           'toggleCameraMode',
         ),
       toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled }), false, 'toggleSound'),
+      toggleVibration: () => set((s) => ({ vibrationEnabled: !s.vibrationEnabled }), false, 'toggleVibration'),
       toggleMusic: () => set((s) => ({ musicEnabled: !s.musicEnabled }), false, 'toggleMusic'),
       setSoundVolume: (v) => set({ soundVolume: clampVolume(v) }, false, 'setSoundVolume'),
       setMusicVolume: (v) => set({ musicVolume: clampVolume(v) }, false, 'setMusicVolume'),
     }),
+    {
+      name: SETTINGS_STORAGE_KEY,
+      version: 1,
+      storage: settingsStorage,
+      partialize: (state) =>
+        Object.fromEntries(SETTINGS_KEYS.map((key) => [key, state[key]])) as unknown as SettingsState,
+      merge: (persisted, current) => ({ ...current, ...sanitizeSettings(persisted) }),
+    },
+    ),
     { name: 'a-mazing-run', enabled: import.meta.env.DEV },
   ),
 );

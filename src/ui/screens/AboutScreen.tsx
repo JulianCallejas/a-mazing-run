@@ -1,6 +1,8 @@
 import React from 'react';
 import { Briefcase, GitBranch, Globe, Mail } from 'lucide-react';
 import ScreenShell from '../components/ScreenShell';
+import { analytics } from '../../utils/analytics';
+import { consent, useConsent } from '../../utils/consent';
 
 const LINKS = [
   { href: 'mailto:contact@jc-develop.com', label: 'contact@jc-develop.com', icon: Mail },
@@ -17,6 +19,29 @@ const CRAFT = [
   'Tailwind CSS',
   'Vite + Vitest',
 ];
+
+/** Lets visitors change their analytics choice at any time, as easily as they gave it. */
+const AnalyticsPreference: React.FC = () => {
+  const choice = useConsent();
+  if (!analytics.enabled) return null;
+  const on = choice === 'granted';
+  return (
+    <>
+      <h2 className="mt-7 font-label text-xl text-gold-300">Privacy</h2>
+      <p className="mt-3 text-parchment-300 leading-relaxed">
+        Anonymous usage pings (Google Analytics) count visits and the difficulty and weather played, with no ads and no
+        personal data. Analytics cookies are {on ? 'allowed' : 'off'}; without them only cookieless pings are sent.
+      </p>
+      <button
+        type="button"
+        className="btn btn-secondary mt-3 px-3 py-2"
+        onClick={() => consent.set(on ? 'denied' : 'granted')}
+      >
+        {on ? 'Turn analytics cookies off' : 'Turn analytics cookies on'}
+      </button>
+    </>
+  );
+};
 
 const AboutScreen: React.FC = () => (
   <ScreenShell title="Lore & Credits" subtitle="A-mazing Run · version 2.0">
@@ -65,6 +90,7 @@ const AboutScreen: React.FC = () => (
             </li>
           ))}
         </ul>
+        <AnalyticsPreference />
       </section>
     </div>
   </ScreenShell>

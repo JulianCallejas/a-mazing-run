@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import { useNavigate } from 'react-router-dom';
 import useGameStore from '../../store/useGameStore';
 import { GAME_CONFIG } from '../../utils/constants';
+import { analytics } from '../../utils/analytics';
 import { audioSystem } from '../../systems/AudioSystem';
 import {
   createGameEngine,
@@ -79,11 +80,14 @@ const GameScreen: React.FC = () => {
   const soundEnabled = useGameStore((s) => s.soundEnabled);
   const toggleCameraMode = useGameStore((s) => s.toggleCameraMode);
   const toggleSound = useGameStore((s) => s.toggleSound);
+  const vibrationEnabled = useGameStore((s) => s.vibrationEnabled);
+  const toggleVibration = useGameStore((s) => s.toggleVibration);
 
   const [run, setRun] = useState(() => createRun(difficulty, visualEffect));
   const [status, setStatus] = useState<GameStatus>('ready');
   const [result, setResult] = useState<RunResult | null>(null);
   const [banner, setBanner] = useState<Banner | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [showDiagnostics] = useState(diagnosticsEnabled);
   const hud = useRef<HudHandle>(null);
   const guardiansAwake = useRef(false);
@@ -165,9 +169,12 @@ const GameScreen: React.FC = () => {
   }, []);
 
   const syncStatus = useCallback(() => {
-    if (engine.status === 'playing' && engine.elapsed === 0) announce('Find the golden gate', 'gold');
+    if (engine.status === 'playing' && engine.elapsed === 0) {
+      announce('Find the golden gate', 'gold');
+      analytics.track('game_start', { difficulty, weather: visualEffect });
+    }
     setStatus(engine.status);
-  }, [engine, announce]);
+  }, [engine, announce, difficulty, visualEffect]);
 
   const togglePause = useCallback(() => {
     if (engine.status === 'playing') engine.pause();
@@ -201,6 +208,13 @@ const GameScreen: React.FC = () => {
             break;
           }
           case 'won': {
+            analytics.track('game_end', {
+              result: 'won',
+              difficulty,
+              weather: visualEffect,
+              duration_s: Math.round(event.time),
+              treasures_found: run.engine.treasuresFound,
+            });
             const entry = highScores.saveScore({
               time: event.time,
               optimalTime: optimalRunTime(run.engine.maze),
@@ -217,6 +231,13 @@ const GameScreen: React.FC = () => {
             break;
           }
           case 'lost':
+            analytics.track('game_end', {
+              result: 'lost',
+              difficulty,
+              weather: visualEffect,
+              duration_s: Math.round(event.time),
+              treasures_found: run.engine.treasuresFound,
+            });
             setResult({ entry: null, rank: null, survived: event.time });
             setStatus('lost');
             audioSystem.playSoundEffect('defeat', 0.8);
@@ -269,6 +290,7 @@ const GameScreen: React.FC = () => {
     setStatus('ready');
     setResult(null);
     setBanner(null);
+    setMenuOpen(false);
   };
 
   const handleExit = () => navigate('/');
@@ -307,10 +329,14 @@ const GameScreen: React.FC = () => {
         effect={visualEffect}
         cameraMode={cameraMode}
         soundEnabled={soundEnabled}
+        vibrationEnabled={vibrationEnabled}
+        menuOpen={menuOpen}
+        onMenuOpenChange={setMenuOpen}
         banner={banner}
         onTogglePause={togglePause}
         onToggleCamera={toggleCameraMode}
         onToggleSound={toggleSound}
+        onToggleVibration={toggleVibration}
         onRestart={handleRestart}
         onExit={handleExit}
       />
@@ -318,15 +344,19 @@ const GameScreen: React.FC = () => {
       <TouchControls
         intents={intents}
         mode={cameraMode}
+        vibrationEnabled={vibrationEnabled}
+        runId={run.id}
         active={status === 'ready' || status === 'playing'}
       />
 
-      {status === 'paused' && (
+      {status === 'paused' && !menuOpen && (
         <PauseOverlay
           soundEnabled={soundEnabled}
+          vibrationEnabled={vibrationEnabled}
           onResume={togglePause}
           onRestart={handleRestart}
           onToggleSound={toggleSound}
+          onToggleVibration={toggleVibration}
           onExit={handleExit}
         />
       )}
