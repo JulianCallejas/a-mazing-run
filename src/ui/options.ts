@@ -16,7 +16,8 @@ export const difficultyInfo = (difficulty: Difficulty) => {
   };
 };
 
-export const WEATHER_ORDER: VisualEffect[] = ['NONE', 'FOG', 'SNOW', 'RAIN'];
+/** Ascending score multiplier, so the grid reads Clear Night, Storm / Snowfall, Fog. */
+export const WEATHER_ORDER: VisualEffect[] = ['NONE', 'RAIN', 'SNOW', 'FOG'];
 
 const WEATHER_PRESENTATION: Record<VisualEffect, { label: string; icon: LucideIcon }> = {
   NONE: { label: 'Clear Night', icon: Moon },
