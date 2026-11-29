@@ -79,11 +79,14 @@ const GameScreen: React.FC = () => {
   const soundEnabled = useGameStore((s) => s.soundEnabled);
   const toggleCameraMode = useGameStore((s) => s.toggleCameraMode);
   const toggleSound = useGameStore((s) => s.toggleSound);
+  const vibrationEnabled = useGameStore((s) => s.vibrationEnabled);
+  const toggleVibration = useGameStore((s) => s.toggleVibration);
 
   const [run, setRun] = useState(() => createRun(difficulty, visualEffect));
   const [status, setStatus] = useState<GameStatus>('ready');
   const [result, setResult] = useState<RunResult | null>(null);
   const [banner, setBanner] = useState<Banner | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [showDiagnostics] = useState(diagnosticsEnabled);
   const hud = useRef<HudHandle>(null);
   const guardiansAwake = useRef(false);
@@ -269,6 +272,7 @@ const GameScreen: React.FC = () => {
     setStatus('ready');
     setResult(null);
     setBanner(null);
+    setMenuOpen(false);
   };
 
   const handleExit = () => navigate('/');
@@ -307,10 +311,14 @@ const GameScreen: React.FC = () => {
         effect={visualEffect}
         cameraMode={cameraMode}
         soundEnabled={soundEnabled}
+        vibrationEnabled={vibrationEnabled}
+        menuOpen={menuOpen}
+        onMenuOpenChange={setMenuOpen}
         banner={banner}
         onTogglePause={togglePause}
         onToggleCamera={toggleCameraMode}
         onToggleSound={toggleSound}
+        onToggleVibration={toggleVibration}
         onRestart={handleRestart}
         onExit={handleExit}
       />
@@ -318,15 +326,19 @@ const GameScreen: React.FC = () => {
       <TouchControls
         intents={intents}
         mode={cameraMode}
+        vibrationEnabled={vibrationEnabled}
+        runId={run.id}
         active={status === 'ready' || status === 'playing'}
       />
 
-      {status === 'paused' && (
+      {status === 'paused' && !menuOpen && (
         <PauseOverlay
           soundEnabled={soundEnabled}
+          vibrationEnabled={vibrationEnabled}
           onResume={togglePause}
           onRestart={handleRestart}
           onToggleSound={toggleSound}
+          onToggleVibration={toggleVibration}
           onExit={handleExit}
         />
       )}

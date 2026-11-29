@@ -1,11 +1,27 @@
-import { useImperativeHandle, useRef, type Ref } from 'react';
-import { Eye, Gem, Hourglass, House, Map as MapIcon, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import {
+  Eye,
+  Gem,
+  Hourglass,
+  House,
+  Map as MapIcon,
+  Menu,
+  Pause,
+  Play,
+  RotateCcw,
+  Smartphone,
+  SmartphoneNfc,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import type { GameEngine, GameStatus } from '../../game/core/engine';
 import type { CameraMode } from '../../game/core/controls';
 import { formatTime, type Difficulty, type VisualEffect } from '../../game/core/scoring';
 import { difficultyInfo, weatherInfo } from '../options';
 import GuardianHelmIcon from '../components/GuardianHelmIcon';
 import Minimap, { type MinimapHandle } from './Minimap';
+import { hapticsSupported } from '../../utils/haptics';
 
 export interface HudHandle {
   /**
@@ -30,10 +46,15 @@ interface HudProps {
   effect: VisualEffect;
   cameraMode: CameraMode;
   soundEnabled: boolean;
+  vibrationEnabled: boolean;
+  /** Hamburger menu state lives in the parent so the pause overlay can yield to it. */
+  menuOpen: boolean;
+  onMenuOpenChange: (open: boolean) => void;
   banner: Banner | null;
   onTogglePause: () => void;
   onToggleCamera: () => void;
   onToggleSound: () => void;
+  onToggleVibration: () => void;
   onRestart: () => void;
   onExit: () => void;
 }
@@ -69,10 +90,14 @@ const Hud = ({
   effect,
   cameraMode,
   soundEnabled,
+  vibrationEnabled,
+  menuOpen,
+  onMenuOpenChange,
   banner,
   onTogglePause,
   onToggleCamera,
   onToggleSound,
+  onToggleVibration,
   onRestart,
   onExit,
 }: HudProps) => {
@@ -83,6 +108,50 @@ const Hud = ({
   const trial = difficultyInfo(difficulty);
   const weather = weatherInfo(effect);
   const WeatherIcon = weather.icon;
+  const menu = useRef<HTMLDivElement>(null);
+  // True when opening the menu is what paused the run, so closing it knows to resume.
+  const pausedByMenu = useRef(false);
+  // Vibration only matters where the API exists (Android); iOS Safari and desktops never see the control.
+  const [canVibrate] = useState(hapticsSupported);
+
+  const openMenu = () => {
+    // Opening the menu freezes the run; a run that has not started (ready) has nothing to pause.
+    pausedByMenu.current = status === 'playing';
+    if (pausedByMenu.current) onTogglePause();
+    onMenuOpenChange(true);
+  };
+
+  const closeMenu = (resume: boolean) => {
+    if (resume && pausedByMenu.current && status === 'paused') onTogglePause();
+    pausedByMenu.current = false;
+    onMenuOpenChange(false);
+  };
+
+  // Dismiss the hamburger menu on an outside tap (resuming the run it paused).
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!menu.current?.contains(event.target as Node)) closeMenu(true);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+    // closeMenu only reads fresh props through the closure re-created on every status change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menuOpen, status]);
+
+  // The run was resumed or ended by another path (keyboard, game over): the menu has nothing left to hold.
+  useEffect(() => {
+    if (menuOpen && status !== 'paused' && status !== 'ready') {
+      pausedByMenu.current = false;
+      onMenuOpenChange(false);
+    }
+  }, [menuOpen, status, onMenuOpenChange]);
+
+  /** Toggles keep the menu open; leaving actions (new maze, home) close it without resuming. */
+  const leaveAction = (action: () => void) => () => {
+    closeMenu(false);
+    action();
+  };
 
   useImperativeHandle(
     ref,
@@ -134,7 +203,7 @@ const Hud = ({
 
       <div className="pointer-events-none absolute inset-0 z-10 p-[max(1rem,env(safe-area-inset-top))] flex flex-col justify-between">
         <div className="flex items-start justify-between gap-4">
-          <div className="panel pointer-events-auto px-4 py-3 min-w-[11.5rem]">
+          <div className="panel pointer-events-auto px-4 py-3 min-w-0 sm:min-w-[11.5rem]">
             <div className="flex items-center gap-2.5">
               <Hourglass className="w-5 h-5 text-gold-400 animate-flicker" aria-hidden="true" />
               <span ref={timeLabel} className="numeric text-3xl leading-none text-parchment-100 w-[4.5ch]" aria-live="off">
@@ -167,16 +236,52 @@ const Hud = ({
             <IconButton label={cameraMode === 'aerial' ? 'Chase view' : 'Map view'} onClick={onToggleCamera}>
               {cameraMode === 'aerial' ? <Eye className="w-5 h-5" /> : <MapIcon className="w-5 h-5" />}
             </IconButton>
-            {/* Secondary actions live in the pause menu on narrow screens. */}
+            {/* Wide screens show the secondary actions inline; narrow (portrait) ones fold them into a hamburger menu. */}
             <IconButton label={soundEnabled ? 'Mute' : 'Unmute'} onClick={onToggleSound} className="!hidden sm:!inline-flex">
               {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
             </IconButton>
+            {canVibrate && (
+              <IconButton
+                label={vibrationEnabled ? 'Vibration off' : 'Vibration on'}
+                onClick={onToggleVibration}
+                className="!hidden sm:pointer-coarse:!inline-flex"
+              >
+                {vibrationEnabled ? <SmartphoneNfc className="w-5 h-5" /> : <Smartphone className="w-5 h-5" />}
+              </IconButton>
+            )}
             <IconButton label="Restart" onClick={onRestart} className="!hidden sm:!inline-flex">
               <RotateCcw className="w-5 h-5" />
             </IconButton>
             <IconButton label="Main menu" onClick={onExit} className="!hidden sm:!inline-flex">
               <House className="w-5 h-5" />
             </IconButton>
+            <div ref={menu} className="relative sm:hidden">
+              <IconButton label={menuOpen ? 'Close menu' : 'Menu'} onClick={() => (menuOpen ? closeMenu(true) : openMenu())}>
+                {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </IconButton>
+              {menuOpen && (
+                <div className="panel absolute right-0 top-full mt-2 w-52 p-2 grid gap-1.5 animate-rise" role="menu">
+                  <button type="button" role="menuitem" className="btn btn-secondary py-2.5 justify-start" onClick={onToggleSound}>
+                    {soundEnabled ? <Volume2 className="w-4 h-4" aria-hidden="true" /> : <VolumeX className="w-4 h-4" aria-hidden="true" />}
+                    {soundEnabled ? 'Sound on' : 'Sound off'}
+                  </button>
+                  {canVibrate && (
+                    <button type="button" role="menuitem" className="btn btn-secondary py-2.5 justify-start" onClick={onToggleVibration}>
+                      {vibrationEnabled ? <SmartphoneNfc className="w-4 h-4" aria-hidden="true" /> : <Smartphone className="w-4 h-4" aria-hidden="true" />}
+                      {vibrationEnabled ? 'Vibration on' : 'Vibration off'}
+                    </button>
+                  )}
+                  <button type="button" role="menuitem" className="btn btn-secondary py-2.5 justify-start" onClick={leaveAction(onRestart)}>
+                    <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                    New maze
+                  </button>
+                  <button type="button" role="menuitem" className="btn btn-ghost py-2.5 justify-start" onClick={leaveAction(onExit)}>
+                    <House className="w-4 h-4" aria-hidden="true" />
+                    Main menu
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

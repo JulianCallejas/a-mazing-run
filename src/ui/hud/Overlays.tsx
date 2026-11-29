@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Crown, House, Play, RotateCcw, Skull, Volume2, VolumeX } from 'lucide-react';
+import { Crown, House, Play, RotateCcw, Skull, Smartphone, SmartphoneNfc, Volume2, VolumeX } from 'lucide-react';
 import { formatTime, type Difficulty, type VisualEffect } from '../../game/core/scoring';
 import type { ScoreEntry } from '../../game/core/highScores';
 import { difficultyInfo, weatherInfo } from '../options';
+import { hapticsSupported } from '../../utils/haptics';
 
 interface PauseOverlayProps {
   soundEnabled: boolean;
+  vibrationEnabled: boolean;
   onResume: () => void;
   onRestart: () => void;
   onToggleSound: () => void;
+  onToggleVibration: () => void;
   onExit: () => void;
 }
 
@@ -30,8 +33,17 @@ const useModalDialog = () => {
 const DIALOG_CLASS =
   'scrim fixed inset-0 z-20 m-0 h-dvh w-dvw max-h-none max-w-none items-center justify-center bg-transparent p-4 text-inherit open:flex';
 
-export const PauseOverlay = ({ soundEnabled, onResume, onRestart, onToggleSound, onExit }: PauseOverlayProps) => {
+export const PauseOverlay = ({
+  soundEnabled,
+  vibrationEnabled,
+  onResume,
+  onRestart,
+  onToggleSound,
+  onToggleVibration,
+  onExit,
+}: PauseOverlayProps) => {
   const { dialog, primary } = useModalDialog();
+  const [canVibrate] = useState(hapticsSupported);
   return (
     <dialog ref={dialog} className={DIALOG_CLASS} aria-labelledby="pause-title" onCancel={(e) => { e.preventDefault(); onResume(); }}>
       <div className="panel w-full max-w-sm p-7 text-center animate-rise">
@@ -52,6 +64,12 @@ export const PauseOverlay = ({ soundEnabled, onResume, onRestart, onToggleSound,
             {soundEnabled ? <Volume2 className="w-4 h-4" aria-hidden="true" /> : <VolumeX className="w-4 h-4" aria-hidden="true" />}
             {soundEnabled ? 'Sound on' : 'Sound off'}
           </button>
+          {canVibrate && (
+            <button type="button" className="btn btn-secondary py-2.5" onClick={onToggleVibration}>
+              {vibrationEnabled ? <SmartphoneNfc className="w-4 h-4" aria-hidden="true" /> : <Smartphone className="w-4 h-4" aria-hidden="true" />}
+              {vibrationEnabled ? 'Vibration on' : 'Vibration off'}
+            </button>
+          )}
           <button type="button" className="btn btn-ghost py-2.5" onClick={onExit}>
             <House className="w-4 h-4" aria-hidden="true" />
             Main menu

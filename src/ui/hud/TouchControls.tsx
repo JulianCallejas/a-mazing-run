@@ -2,10 +2,14 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, ty
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
 import { classifySwipe, swipeToAction, type CameraMode, type Swipe } from '../../game/core/controls';
 import type { GameIntents } from '../../game/scene/useGameInput';
+import { buzz } from '../../utils/haptics';
 
 interface TouchControlsProps {
   intents: RefObject<GameIntents | null>;
   mode: CameraMode;
+  vibrationEnabled: boolean;
+  /** Identity of the current run; a new one always starts with a clean gesture. */
+  runId: number;
   /** Gestures are only captured while a run is ready/playing, so overlays stay tappable. */
   active: boolean;
 }
@@ -20,14 +24,6 @@ const isCoarsePointer = () => {
     return window.matchMedia('(pointer: coarse)').matches;
   } catch {
     return false;
-  }
-};
-
-const buzz = () => {
-  try {
-    navigator.vibrate?.(8);
-  } catch {
-    /* haptics are optional */
   }
 };
 
@@ -46,7 +42,7 @@ interface Gesture {
  * forward/back, left/right turn once per gesture. Map view: the swipe is the
  * absolute direction. Emits the same intents as the keyboard.
  */
-const TouchControls = ({ intents, mode, active }: TouchControlsProps) => {
+const TouchControls = ({ intents, mode, active, vibrationEnabled, runId }: TouchControlsProps) => {
   const [enabled] = useState(isCoarsePointer);
   const gesture = useRef<Gesture | null>(null);
   const [flash, setFlash] = useState<{ id: number; swipe: Swipe; x: number; y: number } | null>(null);
@@ -58,6 +54,14 @@ const TouchControls = ({ intents, mode, active }: TouchControlsProps) => {
     const timer = window.setTimeout(() => setFlash(null), 420);
     return () => window.clearTimeout(timer);
   }, [flash]);
+
+  // The layer unmounts its <div> when a run ends mid-touch (caught by a guardian with the finger
+  // still down), so pointerup/cancel never arrive. A stale gesture would then make onDown bail
+  // forever and swallow every input of the next run: drop it when the layer goes inactive and
+  // whenever a new run starts (a restart while playing never toggles `active`).
+  useEffect(() => {
+    gesture.current = null;
+  }, [active, runId]);
 
   if (!enabled || !active) return null;
 
@@ -78,12 +82,18 @@ const TouchControls = ({ intents, mode, active }: TouchControlsProps) => {
     g.originY = y;
     setShowHint(false);
     setFlash({ id: ++flashId.current, swipe, x, y });
-    buzz();
+    if (vibrationEnabled) buzz();
   };
 
   const onDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (gesture.current) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    const current = gesture.current;
+    // Ignore extra fingers only while the tracked pointer is genuinely still held by this layer.
+    if (current && event.currentTarget.hasPointerCapture(current.pointerId)) return;
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      /* the pointer may already be gone; the gesture still works without capture */
+    }
     gesture.current = {
       pointerId: event.pointerId,
       originX: event.clientX,
@@ -123,6 +133,7 @@ const TouchControls = ({ intents, mode, active }: TouchControlsProps) => {
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onCancel}
+      onLostPointerCapture={onCancel}
       onContextMenu={(e) => e.preventDefault()}
     >
       {Arrow && flash && (

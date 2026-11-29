@@ -12,12 +12,14 @@ export interface SettingsState {
   visualEffect: VisualEffect;
   cameraMode: CameraMode;
   soundEnabled: boolean;
+  vibrationEnabled: boolean;
   musicEnabled: boolean;
   soundVolume: number;
   musicVolume: number;
 }
 
 interface SettingsActions {
+  toggleVibration: () => void;
   setDifficulty: (difficulty: Difficulty) => void;
   setVisualEffect: (effect: VisualEffect) => void;
   setCameraMode: (mode: CameraMode) => void;
@@ -33,6 +35,7 @@ export const initialSettings: SettingsState = {
   visualEffect: 'NONE',
   cameraMode: 'third-person',
   soundEnabled: true,
+  vibrationEnabled: true,
   musicEnabled: true,
   soundVolume: 0.7,
   musicVolume: 0.5,
@@ -54,6 +57,7 @@ const useGameStore = create<SettingsState & SettingsActions>()(
           'toggleCameraMode',
         ),
       toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled }), false, 'toggleSound'),
+      toggleVibration: () => set((s) => ({ vibrationEnabled: !s.vibrationEnabled }), false, 'toggleVibration'),
       toggleMusic: () => set((s) => ({ musicEnabled: !s.musicEnabled }), false, 'toggleMusic'),
       setSoundVolume: (v) => set({ soundVolume: clampVolume(v) }, false, 'setSoundVolume'),
       setMusicVolume: (v) => set({ musicVolume: clampVolume(v) }, false, 'setMusicVolume'),
