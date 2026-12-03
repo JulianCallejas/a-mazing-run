@@ -53,7 +53,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
   },
   FOG: {
     fog: { color: '#1c222b', near: 2.5, far: 15 },
-    visibility: { near: 1.5, far: 9 },
+    visibility: { near: 0.5, far: 6 },
     gust: { depth: 0, period: 1 },
     flashReveal: 0,
     lanternReach: 0.7,
@@ -69,7 +69,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
   },
   SNOW: {
     fog: { color: '#7d8aa0', near: 4, far: 19 },
-    visibility: { near: 3, far: 14 },
+    visibility: { near: 1, far: 9 },
     gust: { depth: 0.35, period: 14 },
     flashReveal: 0,
     lanternReach: 0.9,
@@ -85,7 +85,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
   },
   RAIN: {
     fog: { color: '#10161f', near: 5, far: 21 },
-    visibility: { near: 4, far: 20 },
+    visibility: { near: 1.5, far: 12 },
     gust: { depth: 0, period: 1 },
     flashReveal: 14,
     lanternReach: 0.9,
