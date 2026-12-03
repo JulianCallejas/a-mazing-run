@@ -1,6 +1,7 @@
 import { GAME_CONFIG } from '../../utils/constants';
 import { createCookieStorage, createReplicatedStorage } from '../../utils/persistentStorage';
-import { calculateScore, type Difficulty, type VisualEffect } from './scoring';
+import type { CameraMode } from './controls';
+import { calculateScore, type Difficulty, type ViewTimes, type VisualEffect } from './scoring';
 
 /** Entries saved before the efficiency formula lack `optimalTime` and are discarded on read. */
 export const HIGH_SCORES_STORAGE_KEY = 'amazing-run-scores';
@@ -20,6 +21,8 @@ export interface ScoreEntry {
   treasureBase?: number;
   treasuresFound?: number;
   treasuresTotal?: number;
+  /** Seconds spent in each camera view; absent on entries saved before views were tracked. */
+  viewTimes?: ViewTimes;
 }
 
 export interface FinishedRun {
@@ -31,6 +34,7 @@ export interface FinishedRun {
   treasureBase?: number;
   treasuresFound?: number;
   treasuresTotal?: number;
+  viewTimes?: ViewTimes;
 }
 
 /** Minimal subset of the Web Storage API, injectable for tests. */
@@ -51,6 +55,21 @@ const isDifficulty = (value: unknown): value is Difficulty =>
 
 const isVisualEffect = (value: unknown): value is VisualEffect =>
   typeof value === 'string' && Object.prototype.hasOwnProperty.call(GAME_CONFIG.VISUAL_EFFECTS, value);
+
+const VIEW_ORDER: readonly CameraMode[] = ['first-person', 'third-person', 'aerial'];
+
+/** Accepts view times only when all three are finite and non-negative; otherwise the entry stays neutral. */
+const toViewTimes = (value: unknown): ViewTimes | undefined => {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const v = value as Record<string, unknown>;
+  const out = {} as ViewTimes;
+  for (const view of VIEW_ORDER) {
+    const seconds = v[view];
+    if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) return undefined;
+    out[view] = seconds;
+  }
+  return out;
+};
 
 /** Validates untrusted persisted data; returns a clean copy or null. */
 const toScoreEntry = (value: unknown): ScoreEntry | null => {
@@ -88,6 +107,8 @@ const toScoreEntry = (value: unknown): ScoreEntry | null => {
   if (treasureBase !== undefined) entry.treasureBase = treasureBase;
   if (treasuresFound !== undefined) entry.treasuresFound = treasuresFound;
   if (treasuresTotal !== undefined) entry.treasuresTotal = treasuresTotal;
+  const viewTimes = toViewTimes(v.viewTimes);
+  if (viewTimes) entry.viewTimes = viewTimes;
   return entry;
 };
 
@@ -97,6 +118,7 @@ const FIELD_SEPARATOR = '*';
 const MAX_NAME_LENGTH = 12;
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+const round1 = (n: number) => Math.round(n * 10) / 10;
 /** Characters that survive cookie encoding untouched and cannot clash with the separators. */
 const safeToken = (text: string) => text.replace(/[^A-Za-z0-9._-]/g, '_');
 
@@ -104,7 +126,8 @@ const safeToken = (text: string) => text.replace(/[^A-Za-z0-9._-]/g, '_');
  * Compact text form used for persistence, small enough for 20 entries to fit
  * a cookie (~4 KB): `v2~` then entries joined by `~`, fields by `*`:
  * id, time, optimalTime, difficulty, visualEffect, epoch seconds, treasureBase,
- * treasuresFound, treasuresTotal, name (ASCII letters, digits and `._-`, 12 max). The score is not stored: it is
+ * treasuresFound, treasuresTotal, name (ASCII letters, digits and `._-`, 12 max), then the seconds spent in
+ * first person, third person and the aerial view (all empty when unknown). The score is not stored: it is
  * recomputed from the other fields on read, like the rest of the formula.
  */
 export const encodeScores = (entries: ScoreEntry[]): string =>
@@ -122,6 +145,7 @@ export const encodeScores = (entries: ScoreEntry[]): string =>
         e.treasuresFound ?? '',
         e.treasuresTotal ?? '',
         e.playerName ? safeToken(e.playerName.slice(0, MAX_NAME_LENGTH)) : '',
+        ...(e.viewTimes ? VIEW_ORDER.map((view) => round1(e.viewTimes![view])) : ['', '', '']),
       ].join(FIELD_SEPARATOR),
     )
     .join(ENTRY_SEPARATOR);
@@ -129,8 +153,14 @@ export const encodeScores = (entries: ScoreEntry[]): string =>
 const optionalCount = (field: string | undefined): number | undefined =>
   field === undefined || field === '' ? undefined : Number(field);
 
+/** Empty fields mean unknown; anything else is validated later by `toViewTimes`. */
+const fromCompactViews = (fields: string[]): Record<string, number> | undefined =>
+  fields.length < VIEW_ORDER.length || fields.slice(0, VIEW_ORDER.length).some((f) => f === '')
+    ? undefined
+    : Object.fromEntries(VIEW_ORDER.map((view, i) => [view, Number(fields[i])]));
+
 const fromCompact = (text: string): unknown => {
-  const [id, time, optimalTime, difficulty, visualEffect, seconds, base, found, total, name] =
+  const [id, time, optimalTime, difficulty, visualEffect, seconds, base, found, total, name, ...views] =
     text.split(FIELD_SEPARATOR);
   const epoch = Number(seconds);
   const date = new Date(epoch * 1000);
@@ -146,6 +176,7 @@ const fromCompact = (text: string): unknown => {
     treasureBase: optionalCount(base),
     treasuresFound: optionalCount(found),
     treasuresTotal: optionalCount(total),
+    viewTimes: fromCompactViews(views),
   };
 };
 
@@ -171,6 +202,7 @@ const rescore = (entry: ScoreEntry): ScoreEntry =>
           entry.difficulty,
           entry.visualEffect,
           entry.treasureBase ?? 0,
+          entry.viewTimes,
         ),
       }
     : entry;
@@ -216,6 +248,7 @@ export const createHighScoreStore = ({
           run.difficulty,
           run.visualEffect,
           run.treasureBase ?? 0,
+          run.viewTimes,
         ),
         time: round2(run.time),
         optimalTime: round2(run.optimalTime),
@@ -227,6 +260,7 @@ export const createHighScoreStore = ({
       if (run.treasureBase !== undefined) entry.treasureBase = run.treasureBase;
       if (run.treasuresFound !== undefined) entry.treasuresFound = run.treasuresFound;
       if (run.treasuresTotal !== undefined) entry.treasuresTotal = run.treasuresTotal;
+      if (run.viewTimes) entry.viewTimes = { ...run.viewTimes };
 
       write([...read(), entry].sort(byScoreDesc).slice(0, MAX_HIGH_SCORES));
       return entry;

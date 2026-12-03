@@ -72,6 +72,12 @@ export const GAME_CONFIG = {
       MEDIUM: 1.5,
       HARD: 2.8,
       VERY_HARD: 3.6
+    },
+    /** Weight of each camera view; the run multiplier is their average weighted by time spent in each view. */
+    VIEW_MULTIPLIERS: {
+      'first-person': 1.3,
+      'third-person': 1.0,
+      aerial: 0.7
     }
   }
 };

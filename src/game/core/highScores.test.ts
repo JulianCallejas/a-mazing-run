@@ -203,10 +203,51 @@ describe('high score store', () => {
         treasureBase: 1650,
         treasuresFound: 9,
         treasuresTotal: 9,
+        viewTimes: { 'first-person': 1234.56, 'third-person': 1234.56, aerial: 1234.56 },
       });
     }
     expect(store.getTopScores()).toHaveLength(20);
     expect(encodeURIComponent(storage.getItem(HIGH_SCORES_STORAGE_KEY) ?? '').length).toBeLessThan(4000);
+  });
+
+  it('persists time per view and scores the run with the view multiplier', () => {
+    const viewTimes = { 'first-person': 20, 'third-person': 0, aerial: 0 };
+    const entry = makeStore().saveScore({ time: 20, optimalTime: 20, difficulty: 'EASY', visualEffect: 'NONE', viewTimes });
+
+    expect(entry.score).toBe(1300);
+    expect(entry.viewTimes).toEqual(viewTimes);
+    expect(makeStore().getTopScores()).toEqual([entry]);
+  });
+
+  it('round-trips a name together with view times', () => {
+    const viewTimes = { 'first-person': 5.5, 'third-person': 10, aerial: 4.5 };
+    makeStore().saveScore({
+      time: 20,
+      optimalTime: 10,
+      difficulty: 'EASY',
+      visualEffect: 'NONE',
+      playerName: 'Ana',
+      viewTimes,
+    });
+
+    expect(makeStore().getTopScores()[0]).toMatchObject({ playerName: 'Ana', viewTimes });
+  });
+
+  it('keeps entries saved before views were tracked at a neutral view multiplier', () => {
+    storage.setItem(HIGH_SCORES_STORAGE_KEY, 'v2~old*10*5*MEDIUM*NONE*1764000000****Ana');
+    const [entry] = makeStore().getTopScores();
+
+    expect(entry.score).toBe(750);
+    expect(entry.viewTimes).toBeUndefined();
+    expect(entry.playerName).toBe('Ana');
+  });
+
+  it('ignores malformed view times instead of dropping the entry', () => {
+    storage.setItem(HIGH_SCORES_STORAGE_KEY, 'v2~bad*10*5*EASY*NONE*1764000000****Ana*x*-3*');
+    const [entry] = makeStore().getTopScores();
+
+    expect(entry.viewTimes).toBeUndefined();
+    expect(entry.score).toBe(500);
   });
 
   it('stores names as cookie-safe tokens so they cannot break the separators', () => {

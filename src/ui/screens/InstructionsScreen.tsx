@@ -108,7 +108,7 @@ const InstructionsScreen: React.FC = () => (
 
     <Section title="Glory" icon={<Trophy className="w-5 h-5" aria-hidden="true" />}>
       <p className="numeric">
-        Score = 1000 × trial multiplier × weather multiplier × efficiency, where efficiency is your time compared with the fastest possible escape of that maze (100% = perfect run), plus the treasure points you found. Harder trials multiply your score (Easy
+        Score = 1000 × trial multiplier × weather multiplier × view multiplier × efficiency, where efficiency is your time compared with the fastest possible escape of that maze (100% = perfect run), plus the treasure points you found. Harder trials multiply your score (Easy
         ×1, Medium ×1.5, Hard ×2.8, Very Hard ×3.6) and braving the weather multiplies it again:
       </p>
       <ul className="mt-3 flex flex-wrap gap-2">
@@ -124,6 +124,10 @@ const InstructionsScreen: React.FC = () => (
           );
         })}
       </ul>
+      <p className="mt-3">
+        The view multiplier rewards the harder views, averaged by the time you spend in each: first person ×1.3, third
+        person ×1, aerial map ×0.7. It also scales treasure points.
+      </p>
       <p className="mt-3">The twenty best escapes are kept in the Hall of Fame on this device.</p>
     </Section>
 
