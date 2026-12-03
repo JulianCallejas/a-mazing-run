@@ -113,3 +113,21 @@ describe('lens style', () => {
     expect([FOG.lens.drops, FOG.lens.frost, SNOW.lens.drops, RAIN.lens.frost]).toEqual([0, 0, 0, 0]);
   });
 });
+
+describe('ground fog colour', () => {
+  const luminance = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16);
+    return 0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255);
+  };
+
+  it('makes the fog pale in the ground views while the map view keeps its colour', () => {
+    expect(luminance(ATMOSPHERES.FOG.fog.groundColor)).toBeGreaterThan(luminance(ATMOSPHERES.FOG.fog.color) * 3);
+    expect(ATMOSPHERES.FOG.fog.color).toBe('#1c222b');
+  });
+
+  it('leaves the other weathers unchanged', () => {
+    for (const effect of ['NONE', 'SNOW', 'RAIN'] as const) {
+      expect(ATMOSPHERES[effect].fog.groundColor).toBe(ATMOSPHERES[effect].fog.color);
+    }
+  });
+});

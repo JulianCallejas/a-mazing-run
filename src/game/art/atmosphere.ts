@@ -23,9 +23,10 @@ export interface LensStyle {
 export interface Atmosphere {
   /**
    * Fog colour plus the near/far distances of the aerial map view, measured from the
-   * camera (which hovers far above the hero there).
+   * camera (which hovers far above the hero there). `groundColor` is the fog colour in the
+   * first- and third-person views, where it can differ without touching the map view.
    */
-  fog: { color: string; near: number; far: number };
+  fog: { color: string; groundColor: string; near: number; far: number };
   /**
    * How far the hero can see in the first- and third-person views, measured from the
    * hero. Lower is harder: this is what the weather multiplier in the score pays for.
@@ -54,7 +55,7 @@ export interface Atmosphere {
 
 export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
   NONE: {
-    fog: { color: '#0b1020', near: 16, far: 46 },
+    fog: { color: '#0b1020', groundColor: '#0b1020', near: 16, far: 46 },
     visibility: { near: 16, far: 46 },
     gust: { depth: 0, period: 1 },
     flashReveal: 0,
@@ -71,7 +72,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
     snowCover: false,
   },
   FOG: {
-    fog: { color: '#1c222b', near: 2.5, far: 15 },
+    fog: { color: '#1c222b', groundColor: '#9aa5b1', near: 2.5, far: 15 },
     visibility: { near: 0.5, far: 6 },
     gust: { depth: 0, period: 1 },
     flashReveal: 0,
@@ -88,7 +89,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
     snowCover: false,
   },
   SNOW: {
-    fog: { color: '#7d8aa0', near: 4, far: 19 },
+    fog: { color: '#7d8aa0', groundColor: '#7d8aa0', near: 4, far: 19 },
     visibility: { near: 1, far: 9 },
     gust: { depth: 0.35, period: 14 },
     flashReveal: 0,
@@ -105,7 +106,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
     snowCover: true,
   },
   RAIN: {
-    fog: { color: '#10161f', near: 5, far: 21 },
+    fog: { color: '#10161f', groundColor: '#10161f', near: 5, far: 21 },
     visibility: { near: 1.5, far: 12 },
     gust: { depth: 0, period: 1 },
     flashReveal: 14,

@@ -1,6 +1,6 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Fog, MathUtils } from 'three';
+import { Color, Fog, MathUtils } from 'three';
 import { fogRange, gustAmount, type Atmosphere } from '../../art/atmosphere';
 import type { CameraMode } from '../../core/controls';
 import { weatherSignals } from './weatherSignals';
@@ -20,11 +20,16 @@ interface WeatherFogProps {
 /**
  * Scene fog whose distances follow the camera: the weather's visibility radius is
  * measured from the hero in first and third person, and from the camera in the aerial map.
- * Snow gusts and lightning flashes briefly change it.
+ * Snow gusts and lightning flashes briefly change it, and the colour eases between the
+ * ground-view and aerial-map fog colours.
  */
 const WeatherFog = ({ atmosphere, cameraMode, focus }: WeatherFogProps) => {
   const fog = useRef<Fog>(null);
   const aerialBlend = useRef(cameraMode === 'aerial' ? 1 : 0);
+  const colors = useMemo(
+    () => ({ ground: new Color(atmosphere.fog.groundColor), aerial: new Color(atmosphere.fog.color) }),
+    [atmosphere.fog.groundColor, atmosphere.fog.color],
+  );
 
   useFrame(({ camera, clock }, delta) => {
     aerialBlend.current = MathUtils.damp(aerialBlend.current, cameraMode === 'aerial' ? 1 : 0, AERIAL_BLEND_RATE, Math.min(delta, 0.1));
@@ -38,11 +43,12 @@ const WeatherFog = ({ atmosphere, cameraMode, focus }: WeatherFogProps) => {
       gust,
       flash: weatherSignals.flash,
     });
+    fog.current.color.copy(colors.ground).lerp(colors.aerial, MathUtils.clamp(aerialBlend.current, 0, 1));
     fog.current.near = range.near;
     fog.current.far = range.far;
   });
 
-  return <fog ref={fog} attach="fog" args={[atmosphere.fog.color, atmosphere.visibility.near, atmosphere.visibility.far]} />;
+  return <fog ref={fog} attach="fog" args={[atmosphere.fog.groundColor, atmosphere.visibility.near, atmosphere.visibility.far]} />;
 };
 
 export default WeatherFog;

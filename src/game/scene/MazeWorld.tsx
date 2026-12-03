@@ -46,7 +46,7 @@ const MazeWorld = ({ maze, focus, effect, cameraMode, celebrating = false }: Maz
       <Torches torches={dressing.torches} focus={focus} atmosphere={atmosphere} />
       <ExitGate gate={dressing.exitGate} celebrating={celebrating} />
       <Weather kind={atmosphere.weather} focus={focus} />
-      <PostFX lens={atmosphere.lens} hazeColor={atmosphere.fog.color} />
+      <PostFX lens={atmosphere.lens} hazeColor={atmosphere.fog.groundColor} />
     </>
   );
 };
