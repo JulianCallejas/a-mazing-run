@@ -24,6 +24,12 @@ interface CameraRigProps {
 
 const THIRD_PERSON_FOV = 68;
 const AERIAL_FOV = 50;
+/** Damping rate of the blend into first person; the hero's body fades out on the same curve. */
+export const FIRST_PERSON_BLEND_RATE = 5;
+const FIRST_PERSON_FOV = 74;
+/** Eye level of the hero (head height); walls are 2 units tall. */
+const FIRST_PERSON_EYE = 1;
+const FIRST_PERSON_LOOK_AHEAD = 3;
 /** Wall height in world units (walls are 1 × 2 × 1). */
 const WALL_TOP = 2;
 /** Height the sight line must reach on the character (torso), so most of the body stays visible. */
@@ -34,9 +40,10 @@ const CHASE_HEIGHT_PER_ZOOM = 0.45;
 const MAX_CHASE_HEIGHT = 7;
 
 /**
- * Single owner of the camera. Third-person: damped follow behind the player,
+ * Single owner of the camera. First person: eye-level view from the hero's head.
+ * Third-person: damped follow behind the player,
  * animated 90° turns, and climbs over walls that would block the view.
- * Aerial: north-up overview. Switching modes blends both rigs smoothly.
+ * Aerial: north-up overview. Switching modes blends the rigs smoothly.
  */
 const CameraRig = ({ engine, mode, rig }: CameraRigProps) => {
   const canvas = useThree((s) => s.gl.domElement);
@@ -44,6 +51,7 @@ const CameraRig = ({ engine, mode, rig }: CameraRigProps) => {
   const initialSmooth = () => ({
     yaw: rig.yawIndex * (Math.PI / 2),
     blend: mode === 'aerial' ? 1 : 0,
+    first: mode === 'first-person' ? 1 : 0,
     zoom: rig.zoom,
     edge: rig.zoom,
     horizontal: rig.zoom,
@@ -57,6 +65,8 @@ const CameraRig = ({ engine, mode, rig }: CameraRigProps) => {
     thirdLook: new Vector3(),
     aerial: new Vector3(),
     aerialLook: new Vector3(),
+    first: new Vector3(),
+    firstLook: new Vector3(),
     target: new Vector3(),
     look: new Vector3(),
     smoothedLook: new Vector3(),
@@ -90,6 +100,7 @@ const CameraRig = ({ engine, mode, rig }: CameraRigProps) => {
     const desiredYaw = mode === 'aerial' ? 0 : rig.yawIndex * (Math.PI / 2);
     s.yaw = MathUtils.damp(s.yaw, equivalentYaw(desiredYaw, s.yaw), 9, dt);
     s.blend = MathUtils.damp(s.blend, mode === 'aerial' ? 1 : 0, 4.5, dt);
+    s.first = MathUtils.damp(s.first, mode === 'first-person' ? 1 : 0, FIRST_PERSON_BLEND_RATE, dt);
     s.zoom = MathUtils.damp(s.zoom, rig.zoom, 8, dt);
 
     const forward = forwardFromYaw(s.yaw);
@@ -130,18 +141,30 @@ const CameraRig = ({ engine, mode, rig }: CameraRigProps) => {
     v.target.lerpVectors(v.third, v.aerial, t);
     v.look.lerpVectors(v.thirdLook, v.aerialLook, t);
 
+    // First person: eye level on the hero, looking down the facing direction.
+    const f = MathUtils.smootherstep(s.first, 0, 1);
+    v.first.set(player.x + forward.x * 0.05, FIRST_PERSON_EYE, player.z + forward.z * 0.05);
+    v.firstLook.set(
+      player.x + forward.x * FIRST_PERSON_LOOK_AHEAD,
+      FIRST_PERSON_EYE - 0.05,
+      player.z + forward.z * FIRST_PERSON_LOOK_AHEAD,
+    );
+    v.target.lerp(v.first, f);
+    v.look.lerp(v.firstLook, f);
+
     if (!s.initialized) {
       camera.position.copy(v.target);
       v.smoothedLook.copy(v.look);
       s.initialized = true;
     } else {
-      const follow = 1 - Math.exp(-14 * dt);
+      // Eye-level view tracks tightly so the lens never lags behind into a wall at corners.
+      const follow = 1 - Math.exp(-MathUtils.lerp(14, 40, f) * dt);
       camera.position.lerp(v.target, follow);
       v.smoothedLook.lerp(v.look, follow);
     }
     camera.lookAt(v.smoothedLook);
 
-    const fov = MathUtils.lerp(THIRD_PERSON_FOV, AERIAL_FOV, t);
+    const fov = MathUtils.lerp(MathUtils.lerp(THIRD_PERSON_FOV, AERIAL_FOV, t), FIRST_PERSON_FOV, f);
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov;
       camera.updateProjectionMatrix();

@@ -315,6 +315,7 @@ const GameScreen: React.FC = () => {
           actor={engine.player}
           outcome={status === 'won' || status === 'lost' ? status : null}
           boost={() => engine.lanternBoost}
+          firstPerson={cameraMode === 'first-person'}
         />
         {engine.enemies.map((enemy) => (
           <GuardianAvatar key={enemy.id} actor={enemy} target={engine.player} />
