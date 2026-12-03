@@ -54,6 +54,8 @@ interface PlayerAvatarProps {
    * never sees the inside of its own head. The lantern light stays, so the corridor is still lit.
    */
   firstPerson?: boolean;
+  /** Multiplies the lantern's reach (weather); 1 = clear night. */
+  lanternReach?: number;
 }
 
 /** The body disappears once the camera is this far into the first-person view. */
@@ -61,7 +63,7 @@ const HIDE_BODY_BLEND = 0.85;
 
 const LANTERN_BASE_DISTANCE = 4.5;
 
-export const PlayerAvatar = ({ actor, outcome = null, boost, firstPerson = false }: PlayerAvatarProps) => {
+export const PlayerAvatar = ({ actor, outcome = null, boost, firstPerson = false, lanternReach = 1 }: PlayerAvatarProps) => {
   const model = useMemo(() => buildHero(), []);
   const ending = useRef(0);
   const joints = useRef<HeroJoints | null>(null);
@@ -139,7 +141,7 @@ export const PlayerAvatar = ({ actor, outcome = null, boost, firstPerson = false
     const lanternBoost = outcome === 'won' ? 1 + ending.current * 1.5 : outcome === 'lost' ? 1 - ending.current * 0.85 : 1;
     const oil = boost?.() ?? 0;
     j.lanternLight.intensity = 2.2 * flicker * lanternBoost * (1 + oil * 0.9);
-    j.lanternLight.distance = LANTERN_BASE_DISTANCE + oil * 2.5;
+    j.lanternLight.distance = (LANTERN_BASE_DISTANCE + oil * 2.5) * lanternReach;
     j.lanternCore.scale.setScalar(0.9 + flicker * 0.2);
   });
 

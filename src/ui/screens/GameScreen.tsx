@@ -16,6 +16,7 @@ import { generateMaze, isWalkable, type Maze } from '../../game/core/maze';
 import type { Difficulty, VisualEffect } from '../../game/core/scoring';
 import { placeTreasures, TREASURE_DEFS } from '../../game/core/treasures';
 import { highScores, type ScoreEntry } from '../../game/core/highScores';
+import { ATMOSPHERES } from '../../game/art/atmosphere';
 import GameLoop from '../../game/scene/GameLoop';
 import CameraRig, { type CameraRigState } from '../../game/scene/CameraRig';
 import MazeWorld from '../../game/scene/MazeWorld';
@@ -316,6 +317,7 @@ const GameScreen: React.FC = () => {
           outcome={status === 'won' || status === 'lost' ? status : null}
           boost={() => engine.lanternBoost}
           firstPerson={cameraMode === 'first-person'}
+          lanternReach={ATMOSPHERES[visualEffect].lanternReach}
         />
         {engine.enemies.map((enemy) => (
           <GuardianAvatar key={enemy.id} actor={enemy} target={engine.player} />

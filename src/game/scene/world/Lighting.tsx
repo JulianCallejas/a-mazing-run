@@ -7,6 +7,7 @@ import { MOON_DIRECTION, type Atmosphere } from '../../art/atmosphere';
 import type { CameraMode } from '../../core/controls';
 import { audioSystem } from '../../../systems/AudioSystem';
 import { QUALITY } from '../../art/quality';
+import { weatherSignals } from './weatherSignals';
 
 /** Extra exposure in the aerial (map) view so routes stay readable in any weather. */
 const AERIAL_EXPOSURE_BOOST = 0.55;
@@ -58,7 +59,10 @@ const Lighting = ({ maze, atmosphere, cameraMode = 'third-person' }: LightingPro
     aerialBlend.current = MathUtils.damp(aerialBlend.current, cameraMode === 'aerial' ? 1 : 0, 4.5, Math.min(delta, 0.1));
     gl.toneMappingExposure = atmosphere.exposure * (1 + AERIAL_EXPOSURE_BOOST * aerialBlend.current);
 
-    if (!atmosphere.lightning || !hemiRef.current) return;
+    if (!atmosphere.lightning || !hemiRef.current) {
+      weatherSignals.flash = 0;
+      return;
+    }
     const t = clock.elapsedTime;
     const state = lightning.current;
     if (t >= state.next) {
@@ -76,6 +80,7 @@ const Lighting = ({ maze, atmosphere, cameraMode = 'third-person' }: LightingPro
     const phase = flashing ? (state.flashUntil - t) / 0.35 : 0;
     const strobe = flashing ? Math.max(0, Math.sin(phase * Math.PI * 3)) : 0;
     hemiRef.current.intensity = atmosphere.hemisphere.intensity + strobe * 2.2;
+    weatherSignals.flash = strobe;
   });
 
   return (
