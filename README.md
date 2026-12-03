@@ -29,15 +29,16 @@ You wake on a rune circle inside a night castle labyrinth that is generated fres
 
 Reach the golden gate before a guardian catches you. The faster you escape, the higher your score.
 
-| Keys | Chase view | Map view |
+| Keys | First person / chase view | Map view |
 | --- | --- | --- |
 | `W` / `↑` | Walk forward | Move north |
 | `S` / `↓` | Walk back | Move south |
 | `A` / `←` | Turn 90° left | Move west |
 | `D` / `→` | Turn 90° right | Move east |
-| `C` | Switch to map view | Back to chase view |
+| `C` | Cycle the view: first person → chase → map | Back to first person |
 | `Esc` / `P` | Pause | Pause |
 
+- **First person** is the default view; `C` (or the view button) cycles first person → chase → map.
 - **Mouse wheel** zooms the chase camera.
 - **Touch devices** get an on-screen pad. It sends the same game intents as the keyboard.
 - **Holding a direction** keeps you running.
