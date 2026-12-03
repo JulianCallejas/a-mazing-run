@@ -19,6 +19,8 @@ export interface Atmosphere {
   gust: { depth: number; period: number };
   /** Extra visible distance at the peak of a lightning flash; 0 disables it. */
   flashReveal: number;
+  /** Multiplies the hero's lantern reach; dense fog swallows the light. */
+  lanternReach: number;
   sky: { zenith: string; horizon: string; stars: number };
   moon: { color: string; intensity: number };
   hemisphere: { sky: string; ground: string; intensity: number };
@@ -38,6 +40,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
     visibility: { near: 16, far: 46 },
     gust: { depth: 0, period: 1 },
     flashReveal: 0,
+    lanternReach: 1,
     sky: { zenith: '#04060f', horizon: '#1b2440', stars: 1 },
     moon: { color: '#a9bcff', intensity: 2.3 },
     hemisphere: { sky: '#6a7cab', ground: '#2e241b', intensity: 1.0 },
@@ -53,6 +56,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
     visibility: { near: 1.5, far: 9 },
     gust: { depth: 0, period: 1 },
     flashReveal: 0,
+    lanternReach: 0.7,
     sky: { zenith: '#151a22', horizon: '#2a313c', stars: 0 },
     moon: { color: '#9aa7bd', intensity: 1.0 },
     hemisphere: { sky: '#7b8797', ground: '#2e2820', intensity: 1.05 },
@@ -68,6 +72,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
     visibility: { near: 3, far: 14 },
     gust: { depth: 0.35, period: 14 },
     flashReveal: 0,
+    lanternReach: 0.9,
     sky: { zenith: '#3a4458', horizon: '#8d9ab0', stars: 0 },
     moon: { color: '#d8e4ff', intensity: 1.3 },
     hemisphere: { sky: '#c3d0e6', ground: '#4a4744', intensity: 0.8 },
@@ -83,6 +88,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
     visibility: { near: 4, far: 20 },
     gust: { depth: 0, period: 1 },
     flashReveal: 14,
+    lanternReach: 0.9,
     sky: { zenith: '#05080d', horizon: '#1a2330', stars: 0 },
     moon: { color: '#8fa3c2', intensity: 1.1 },
     hemisphere: { sky: '#4a5b78', ground: '#1a1611', intensity: 0.85 },

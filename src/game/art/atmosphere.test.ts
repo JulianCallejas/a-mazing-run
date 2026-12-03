@@ -84,3 +84,12 @@ describe('gusts and lightning', () => {
     expect(Math.min(...samples)).toBeLessThan(0.1);
   });
 });
+
+describe('lantern reach', () => {
+  it('is full on a clear night and shortest in fog', () => {
+    expect(ATMOSPHERES.NONE.lanternReach).toBe(1);
+    const reach = byDifficulty.map((effect) => ATMOSPHERES[effect].lanternReach);
+    expect(reach).toEqual([...reach].sort((a, b) => b - a));
+    expect(ATMOSPHERES.FOG.lanternReach).toBeLessThan(ATMOSPHERES.SNOW.lanternReach);
+  });
+});
