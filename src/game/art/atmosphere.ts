@@ -5,7 +5,16 @@ export const MOON_DIRECTION: [number, number, number] = [-0.55, 0.62, -0.56];
 
 /** Lighting and weather preset for each visual effect option. */
 export interface Atmosphere {
+  /**
+   * Fog colour plus the near/far distances of the aerial map view, measured from the
+   * camera (which hovers far above the hero there).
+   */
   fog: { color: string; near: number; far: number };
+  /**
+   * How far the hero can see in the first- and third-person views, measured from the
+   * hero. Lower is harder: this is what the weather multiplier in the score pays for.
+   */
+  visibility: { near: number; far: number };
   sky: { zenith: string; horizon: string; stars: number };
   moon: { color: string; intensity: number };
   hemisphere: { sky: string; ground: string; intensity: number };
@@ -22,6 +31,7 @@ export interface Atmosphere {
 export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
   NONE: {
     fog: { color: '#0b1020', near: 16, far: 46 },
+    visibility: { near: 16, far: 46 },
     sky: { zenith: '#04060f', horizon: '#1b2440', stars: 1 },
     moon: { color: '#a9bcff', intensity: 2.3 },
     hemisphere: { sky: '#6a7cab', ground: '#2e241b', intensity: 1.0 },
@@ -34,6 +44,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
   },
   FOG: {
     fog: { color: '#1c222b', near: 2.5, far: 15 },
+    visibility: { near: 1.5, far: 9 },
     sky: { zenith: '#151a22', horizon: '#2a313c', stars: 0 },
     moon: { color: '#9aa7bd', intensity: 1.0 },
     hemisphere: { sky: '#7b8797', ground: '#2e2820', intensity: 1.05 },
@@ -45,7 +56,8 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
     snowCover: false,
   },
   SNOW: {
-    fog: { color: '#7d8aa0', near: 8, far: 32 },
+    fog: { color: '#7d8aa0', near: 4, far: 19 },
+    visibility: { near: 3, far: 14 },
     sky: { zenith: '#3a4458', horizon: '#8d9ab0', stars: 0 },
     moon: { color: '#d8e4ff', intensity: 1.3 },
     hemisphere: { sky: '#c3d0e6', ground: '#4a4744', intensity: 0.8 },
@@ -57,7 +69,8 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
     snowCover: true,
   },
   RAIN: {
-    fog: { color: '#10161f', near: 5, far: 24 },
+    fog: { color: '#10161f', near: 5, far: 21 },
+    visibility: { near: 4, far: 20 },
     sky: { zenith: '#05080d', horizon: '#1a2330', stars: 0 },
     moon: { color: '#8fa3c2', intensity: 1.1 },
     hemisphere: { sky: '#4a5b78', ground: '#1a1611', intensity: 0.85 },
@@ -68,4 +81,23 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
     lightning: true,
     snowCover: false,
   },
+};
+
+/**
+ * Fog distances for the current camera. In the ground views the hero's visibility radius is
+ * shifted by the camera-to-hero distance, so the same weather hides the same amount of maze
+ * from first person, third person and any blend between them. The aerial map uses its own
+ * camera-measured values.
+ */
+export const fogRange = (
+  atmosphere: Atmosphere,
+  cameraDistance: number,
+  aerialBlend: number,
+): { near: number; far: number } => {
+  const t = Math.min(1, Math.max(0, aerialBlend));
+  const mix = (ground: number, aerial: number) => ground + (aerial - ground) * t;
+  return {
+    near: mix(atmosphere.visibility.near + cameraDistance, atmosphere.fog.near),
+    far: mix(atmosphere.visibility.far + cameraDistance, atmosphere.fog.far),
+  };
 };
