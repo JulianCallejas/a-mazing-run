@@ -10,6 +10,7 @@ import ExitGate from './world/ExitGate';
 import SkyAndHorizon from './world/SkyAndHorizon';
 import Weather from './world/Weather';
 import Lighting from './world/Lighting';
+import WeatherFog from './world/WeatherFog';
 import PostFX from './world/PostFX';
 import Perimeter from './world/Perimeter';
 
@@ -32,7 +33,7 @@ const MazeWorld = ({ maze, focus, effect, cameraMode, celebrating = false }: Maz
   return (
     <>
       <color attach="background" args={[atmosphere.sky.zenith]} />
-      <fog attach="fog" args={[atmosphere.fog.color, atmosphere.fog.near, atmosphere.fog.far]} />
+      <WeatherFog atmosphere={atmosphere} cameraMode={cameraMode} focus={focus} />
       <Lighting maze={maze} atmosphere={atmosphere} cameraMode={cameraMode} />
       <SkyAndHorizon
         center={center}
