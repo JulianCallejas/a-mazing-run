@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifySwipe,
+  isCameraRelative,
   keyToAction,
+  nextCameraMode,
   resolveMove,
   rotateDirection,
   swipeToAction,
@@ -27,7 +29,30 @@ describe('yawIndexToDirection', () => {
   });
 });
 
+describe('nextCameraMode', () => {
+  it('cycles first person → third person → aerial → first person', () => {
+    expect(nextCameraMode('first-person')).toBe('third-person');
+    expect(nextCameraMode('third-person')).toBe('aerial');
+    expect(nextCameraMode('aerial')).toBe('first-person');
+  });
+});
+
+describe('isCameraRelative', () => {
+  it('is true for first and third person and false for the aerial map', () => {
+    expect(isCameraRelative('first-person')).toBe(true);
+    expect(isCameraRelative('third-person')).toBe(true);
+    expect(isCameraRelative('aerial')).toBe(false);
+  });
+});
+
 describe('keyToAction', () => {
+  it('first-person: same camera-relative mapping as third-person', () => {
+    expect(keyToAction('KeyW', 'first-person')).toEqual({ type: 'move', move: 'forward' });
+    expect(keyToAction('ArrowDown', 'first-person')).toEqual({ type: 'move', move: 'back' });
+    expect(keyToAction('KeyA', 'first-person')).toEqual({ type: 'turn', quarterTurns: -1 });
+    expect(keyToAction('ArrowRight', 'first-person')).toEqual({ type: 'turn', quarterTurns: 1 });
+  });
+
   it('third-person: W/S/↑/↓ move relative to the camera, A/D/←/→ turn it', () => {
     expect(keyToAction('KeyW', 'third-person')).toEqual({ type: 'move', move: 'forward' });
     expect(keyToAction('ArrowUp', 'third-person')).toEqual({ type: 'move', move: 'forward' });
@@ -69,6 +94,13 @@ describe('classifySwipe', () => {
 });
 
 describe('swipeToAction', () => {
+  it('first-person: up/down walk, left/right turn', () => {
+    expect(swipeToAction('up', 'first-person')).toEqual({ type: 'move', move: 'forward' });
+    expect(swipeToAction('down', 'first-person')).toEqual({ type: 'move', move: 'back' });
+    expect(swipeToAction('left', 'first-person')).toEqual({ type: 'turn', quarterTurns: -1 });
+    expect(swipeToAction('right', 'first-person')).toEqual({ type: 'turn', quarterTurns: 1 });
+  });
+
   it('third-person: up/down walk, left/right turn', () => {
     expect(swipeToAction('up', 'third-person')).toEqual({ type: 'move', move: 'forward' });
     expect(swipeToAction('down', 'third-person')).toEqual({ type: 'move', move: 'back' });
