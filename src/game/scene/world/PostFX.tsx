@@ -172,7 +172,7 @@ const PostFX = ({ lens, hazeColor }: PostFXProps) => {
       setUniform(pass, 'uVignette', MathUtils.lerp(BASE_VIGNETTE, lens.vignette, ground));
       setUniform(pass, 'uDesat', lens.desaturate * ground);
       setUniform(pass, 'uDarken', lens.darken * ground);
-      setUniform(pass, 'uHaze', lens.haze * ground);
+      setUniform(pass, 'uHaze', lens.haze * (0.7 + 0.3 * weatherSignals.gust) * ground);
       setUniform(pass, 'uHazeColor', haze);
       setUniform(pass, 'uDrops', lens.drops * ground);
       setUniform(pass, 'uFrost', lens.frost * (0.45 + 0.55 * weatherSignals.gust) * ground);

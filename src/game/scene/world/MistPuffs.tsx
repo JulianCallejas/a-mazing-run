@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferAttribute, BufferGeometry, MathUtils, NormalBlending, ShaderMaterial, type Mesh } from 'three';
 import { createRandom } from '../../core/random';
-import { gustAmount } from '../../art/atmosphere';
 import { QUALITY } from '../../art/quality';
 import { setUniform } from './uniforms';
+import { weatherSignals } from './weatherSignals';
 
 /**
  * Drifting white mist: large soft puffs that wrap around the hero at body height, so in the
@@ -148,8 +148,9 @@ const MistPuffs = ({ density, focus }: MistPuffsProps) => {
 
   useFrame(({ clock, camera }) => {
     const t = clock.elapsedTime;
-    // Mist banks: the density swells and thins slowly, so there are clearer and thicker stretches.
-    const bank = 0.55 + 0.45 * gustAmount(t, 19);
+    // Mist banks: the same slow swell that tightens the fog (WeatherFog), so a thick bank
+    // is denser smoke and shorter sight at once.
+    const bank = 0.55 + 0.45 * weatherSignals.gust;
     const ground = MathUtils.clamp(1 - (camera.position.y - FADE_FROM) / FADE_SPAN, 0, 1);
     setUniform(meshRef.current, 'uTime', t);
     setUniform(meshRef.current, 'uCenter', [focus.x, 0, focus.z]);

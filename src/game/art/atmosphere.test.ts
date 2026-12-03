@@ -53,10 +53,10 @@ describe('fogRange', () => {
 });
 
 describe('gusts and lightning', () => {
-  it('only snow has gusts and only rain has a flash reveal', () => {
+  it('only fog banks and snow gusts shrink visibility, and only rain has a flash reveal', () => {
     const gusty = EFFECTS.filter((effect) => ATMOSPHERES[effect].gust.depth > 0);
     const flashy = EFFECTS.filter((effect) => ATMOSPHERES[effect].flashReveal > 0);
-    expect(gusty).toEqual(['SNOW']);
+    expect(gusty).toEqual(['FOG', 'SNOW']);
     expect(flashy).toEqual(['RAIN']);
   });
 
@@ -140,5 +140,24 @@ describe('mist puffs', () => {
       expect(mist).toBeLessThanOrEqual(1);
     }
     expect(EFFECTS.filter((effect) => ATMOSPHERES[effect].mist > 0)).toEqual(['FOG']);
+  });
+});
+
+describe('mist banks', () => {
+  it('a thick bank tightens the fog by its depth without touching the aerial colour', () => {
+    const fog = ATMOSPHERES.FOG;
+    const clear = fogRange(fog, 0, 0, { gust: 0, flash: 0 });
+    const bank = fogRange(fog, 0, 0, { gust: 1, flash: 0 });
+    expect(bank.far).toBeCloseTo(clear.far * (1 - fog.gust.depth));
+    expect(bank.far).toBeGreaterThan(fog.visibility.far * 0.5);
+  });
+});
+
+describe('aerial fog stays steady', () => {
+  it('ignores gusts and banks in the aerial view', () => {
+    for (const effect of EFFECTS) {
+      const steady = fogRange(ATMOSPHERES[effect], 15, 1, { gust: 0, flash: 0 });
+      expect(fogRange(ATMOSPHERES[effect], 15, 1, { gust: 1, flash: 0 })).toEqual(steady);
+    }
   });
 });

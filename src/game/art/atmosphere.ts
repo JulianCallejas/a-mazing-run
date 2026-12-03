@@ -32,7 +32,7 @@ export interface Atmosphere {
    * hero. Lower is harder: this is what the weather multiplier in the score pays for.
    */
   visibility: { near: number; far: number };
-  /** Snow gusts: at their peak the visible distance shrinks by `depth` (0..1); 0 disables them. */
+  /** Gusts (snow) or mist banks (fog): at their peak the visible distance shrinks by `depth` (0..1); 0 disables them. */
   gust: { depth: number; period: number };
   /** Extra visible distance at the peak of a lightning flash; 0 disables it. */
   flashReveal: number;
@@ -77,7 +77,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
   FOG: {
     fog: { color: '#1c222b', groundColor: '#9aa5b1', near: 2.5, far: 15 },
     visibility: { near: 0.5, far: 6 },
-    gust: { depth: 0, period: 1 },
+    gust: { depth: 0.25, period: 19 },
     flashReveal: 0,
     lanternReach: 0.7,
     lens: { vignette: 0.7, desaturate: 0.15, darken: 0, haze: 0.3, drops: 0, frost: 0 },
@@ -145,7 +145,8 @@ export const fogRange = (
 ): { near: number; far: number } => {
   const t = Math.min(1, Math.max(0, aerialBlend));
   const mix = (ground: number, aerial: number) => ground + (aerial - ground) * t;
-  const shrink = 1 - atmosphere.gust.depth * pulse.gust;
+  // Gusts and banks belong to the ground views; the aerial map keeps steady fog.
+  const shrink = 1 - atmosphere.gust.depth * pulse.gust * (1 - t);
   const reveal = atmosphere.flashReveal * pulse.flash;
   return {
     near: mix(atmosphere.visibility.near + cameraDistance, atmosphere.fog.near) * shrink,
