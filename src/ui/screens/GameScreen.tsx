@@ -13,7 +13,7 @@ import {
   type GameStatus,
 } from '../../game/core/engine';
 import { generateMaze, isWalkable, type Maze } from '../../game/core/maze';
-import type { Difficulty, VisualEffect } from '../../game/core/scoring';
+import { viewMultiplier, type Difficulty, type VisualEffect } from '../../game/core/scoring';
 import { placeTreasures, TREASURE_DEFS } from '../../game/core/treasures';
 import { highScores, type ScoreEntry } from '../../game/core/highScores';
 import { ATMOSPHERES } from '../../game/art/atmosphere';
@@ -97,6 +97,11 @@ const GameScreen: React.FC = () => {
   const pendingState = useRef<{ name: TestState; resolve: (value: { state: string }) => void } | null>(null);
   const qaSeed = useRef(42);
   const { engine, rig } = run;
+
+  // The engine attributes play time to the view on screen (scoring rewards the harder views).
+  useEffect(() => {
+    engine.setViewMode(cameraMode);
+  }, [engine, cameraMode]);
 
   // QA bots read the live engine only when the app was opened with ?debug.
   useEffect(() => {
@@ -202,7 +207,9 @@ const GameScreen: React.FC = () => {
             const bonus = Math.round(
               event.points *
                 GAME_CONFIG.SCORING.MULTIPLIERS[difficulty] *
-                GAME_CONFIG.VISUAL_EFFECTS[visualEffect].multiplier,
+                GAME_CONFIG.VISUAL_EFFECTS[visualEffect].multiplier *
+                // Running average of the views so far; the final score uses the whole run.
+                viewMultiplier(run.engine.viewTimes),
             );
             announce(`${TREASURE_DEFS[event.kind].name} +${bonus}`, 'gold');
             audioSystem.playSoundEffect('treasure', 0.7);
@@ -249,11 +256,6 @@ const GameScreen: React.FC = () => {
     },
     [difficulty, visualEffect, announce, run.engine],
   );
-
-  // The engine attributes play time to the view on screen (scoring rewards the harder views).
-  useEffect(() => {
-    engine.setViewMode(cameraMode);
-  }, [engine, cameraMode]);
 
   const handleFrame = useCallback(() => {
     const threat = hud.current?.update(engine, performance.now() / 1000, guardiansAwake.current) ?? 0;

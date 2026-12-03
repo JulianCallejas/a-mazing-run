@@ -3,6 +3,7 @@ import {
   HIGH_SCORES_STORAGE_KEY,
   MAX_HIGH_SCORES,
   createHighScoreStore,
+  eraseOutdatedScores,
   type KeyValueStorage,
 } from './highScores';
 
@@ -33,7 +34,7 @@ describe('high score store', () => {
   const makeStore = () =>
     createHighScoreStore({ storage, now: () => NOW, createId: () => `id-${++ids}` });
 
-  it('saves a winning run with its score and persists it under the legacy key', () => {
+  it('saves a winning run with its score and persists it under the storage key', () => {
     const entry = makeStore().saveScore({ time: 50, optimalTime: 25, difficulty: 'EASY', visualEffect: 'FOG' });
 
     expect(entry).toEqual({
@@ -45,7 +46,7 @@ describe('high score store', () => {
       visualEffect: 'FOG',
       date: NOW.toISOString(),
     });
-    expect(storage.getItem(HIGH_SCORES_STORAGE_KEY)).toMatch(/^v2~/);
+    expect(storage.getItem(HIGH_SCORES_STORAGE_KEY)).toMatch(/^v3~/);
     expect(makeStore().getTopScores()).toEqual([entry]);
   });
 
@@ -79,29 +80,19 @@ describe('high score store', () => {
   });
 
   it('recomputes stored scores from time, optimal time and settings on read', () => {
-    storage.setItem(
-      HIGH_SCORES_STORAGE_KEY,
-      JSON.stringify([
-        { id: 'a', score: 1, time: 10, optimalTime: 5, difficulty: 'HARD', visualEffect: 'NONE', date: 'd' },
-      ]),
-    );
+    storage.setItem(HIGH_SCORES_STORAGE_KEY, 'v3~a*10*5*HARD*NONE*1764000000');
     expect(makeStore().getTopScores()[0].score).toBe(1400);
   });
 
-  it('ignores corrupted JSON and malformed entries instead of crashing', () => {
-    storage.setItem(HIGH_SCORES_STORAGE_KEY, '{not json');
-    expect(makeStore().getTopScores()).toEqual([]);
-
+  it('ignores malformed entries instead of crashing', () => {
     storage.setItem(
       HIGH_SCORES_STORAGE_KEY,
-      JSON.stringify([
-        { id: 'ok', score: 10, time: 100, optimalTime: 50, difficulty: 'EASY', visualEffect: 'NONE', date: 'd' },
-        { id: 'bad-difficulty', score: 10, time: 1, difficulty: 'GOD', visualEffect: 'NONE', date: 'd' },
-        { id: 'bad-score', score: 'lots', time: 1, difficulty: 'EASY', visualEffect: 'NONE', date: 'd' },
-        null,
-      ]),
+      'v3~ok*100*50*EASY*NONE*1764000000~bad-difficulty*1*1*GOD*NONE*1764000000~bad-time*x*1*EASY*NONE*1764000000',
     );
     expect(makeStore().getTopScores().map((s) => s.id)).toEqual(['ok']);
+
+    storage.setItem(HIGH_SCORES_STORAGE_KEY, '{not json');
+    expect(makeStore().getTopScores()).toEqual([]);
   });
 
   it('reports whether a score would enter the table', () => {
@@ -145,13 +136,8 @@ describe('high score store', () => {
     expect(entry).toMatchObject({ treasureBase: 150, treasuresFound: 2, treasuresTotal: 5 });
   });
 
-  it('keeps legacy entries without treasure fields, recomputed with 0 treasure points', () => {
-    storage.setItem(
-      HIGH_SCORES_STORAGE_KEY,
-      JSON.stringify([
-        { id: 'old', score: 1, time: 10, optimalTime: 5, difficulty: 'MEDIUM', visualEffect: 'NONE', date: 'd' },
-      ]),
-    );
+  it('keeps entries without treasure fields, recomputed with 0 treasure points', () => {
+    storage.setItem(HIGH_SCORES_STORAGE_KEY, 'v3~old*10*5*MEDIUM*NONE*1764000000');
     const [entry] = makeStore().getTopScores();
     expect(entry.score).toBe(750);
     expect(entry.treasureBase).toBeUndefined();
@@ -174,17 +160,43 @@ describe('high score store', () => {
     expect(read).toMatchObject({ time: 61.23, playerName: 'Ana-1' });
   });
 
-  it('migrates scores saved as full JSON by older versions, then keeps them in the compact format', () => {
+  it('erases rankings saved by earlier versions on first read and starts empty', () => {
     storage.setItem(
       HIGH_SCORES_STORAGE_KEY,
       JSON.stringify([
         { id: 'old', score: 1, time: 10, optimalTime: 5, difficulty: 'MEDIUM', visualEffect: 'NONE', date: NOW.toISOString() },
       ]),
     );
+    expect(makeStore().getTopScores()).toEqual([]);
+    expect(storage.getItem(HIGH_SCORES_STORAGE_KEY)).toBeNull();
+
+    storage.setItem(HIGH_SCORES_STORAGE_KEY, 'v2~old*10*5*MEDIUM*NONE*1764000000****Ana');
+    expect(makeStore().getTopScores()).toEqual([]);
+    expect(storage.getItem(HIGH_SCORES_STORAGE_KEY)).toBeNull();
+  });
+
+  it('erases earlier-version rankings from every store, even those the replicated storage would hide', () => {
+    const cookie = new MemoryStorage();
+    const local = new MemoryStorage();
+    cookie.setItem(HIGH_SCORES_STORAGE_KEY, 'v2~old*10*5*MEDIUM*NONE*1764000000');
+    local.setItem(HIGH_SCORES_STORAGE_KEY, JSON.stringify([{ id: 'older' }]));
+    const current = new MemoryStorage();
+    current.setItem(HIGH_SCORES_STORAGE_KEY, 'v3~keep*10*5*MEDIUM*NONE*1764000000');
+
+    eraseOutdatedScores([cookie, local, current]);
+
+    expect(cookie.getItem(HIGH_SCORES_STORAGE_KEY)).toBeNull();
+    expect(local.getItem(HIGH_SCORES_STORAGE_KEY)).toBeNull();
+    expect(current.getItem(HIGH_SCORES_STORAGE_KEY)).toBe('v3~keep*10*5*MEDIUM*NONE*1764000000');
+  });
+
+  it('keeps saving normally after earlier-version rankings were erased', () => {
+    storage.setItem(HIGH_SCORES_STORAGE_KEY, 'v2~old*10*5*MEDIUM*NONE*1764000000****Ana');
     const store = makeStore();
-    store.refresh();
-    expect(storage.getItem(HIGH_SCORES_STORAGE_KEY)).toMatch(/^v2~old\*10\*5\*MEDIUM\*NONE\*/);
-    expect(store.getTopScores()).toMatchObject([{ id: 'old', score: 750, date: NOW.toISOString() }]);
+    store.saveScore({ time: 10, optimalTime: 5, difficulty: 'MEDIUM', visualEffect: 'NONE' });
+
+    expect(store.getTopScores()).toHaveLength(1);
+    expect(storage.getItem(HIGH_SCORES_STORAGE_KEY)).toMatch(/^v3~/);
   });
 
   it('keeps 20 worst-case entries well under the 4 KB cookie limit', () => {
@@ -233,8 +245,8 @@ describe('high score store', () => {
     expect(makeStore().getTopScores()[0]).toMatchObject({ playerName: 'Ana', viewTimes });
   });
 
-  it('keeps entries saved before views were tracked at a neutral view multiplier', () => {
-    storage.setItem(HIGH_SCORES_STORAGE_KEY, 'v2~old*10*5*MEDIUM*NONE*1764000000****Ana');
+  it('treats an entry without view times as a neutral view multiplier', () => {
+    storage.setItem(HIGH_SCORES_STORAGE_KEY, 'v3~old*10*5*MEDIUM*NONE*1764000000****Ana');
     const [entry] = makeStore().getTopScores();
 
     expect(entry.score).toBe(750);
@@ -243,7 +255,7 @@ describe('high score store', () => {
   });
 
   it('ignores malformed view times instead of dropping the entry', () => {
-    storage.setItem(HIGH_SCORES_STORAGE_KEY, 'v2~bad*10*5*EASY*NONE*1764000000****Ana*x*-3*');
+    storage.setItem(HIGH_SCORES_STORAGE_KEY, 'v3~bad*10*5*EASY*NONE*1764000000****Ana*x*-3*');
     const [entry] = makeStore().getTopScores();
 
     expect(entry.viewTimes).toBeUndefined();
@@ -259,7 +271,7 @@ describe('high score store', () => {
   it('survives one corrupted entry without dropping the others', () => {
     storage.setItem(
       HIGH_SCORES_STORAGE_KEY,
-      'v2~good*10*5*EASY*NONE*1764000000***~bad*10*5*EASY*NONE*99999999999999999***~junk',
+      'v3~good*10*5*EASY*NONE*1764000000***~bad*10*5*EASY*NONE*99999999999999999***~junk',
     );
     expect(makeStore().getTopScores().map((e) => e.id)).toEqual(['good', 'bad']);
   });

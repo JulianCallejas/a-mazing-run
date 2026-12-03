@@ -3,7 +3,6 @@ import { createCookieStorage, createReplicatedStorage } from '../../utils/persis
 import type { CameraMode } from './controls';
 import { calculateScore, type Difficulty, type ViewTimes, type VisualEffect } from './scoring';
 
-/** Entries saved before the efficiency formula lack `optimalTime` and are discarded on read. */
 export const HIGH_SCORES_STORAGE_KEY = 'amazing-run-scores';
 export const MAX_HIGH_SCORES = 20;
 
@@ -21,7 +20,7 @@ export interface ScoreEntry {
   treasureBase?: number;
   treasuresFound?: number;
   treasuresTotal?: number;
-  /** Seconds spent in each camera view; absent on entries saved before views were tracked. */
+  /** Seconds spent in each camera view; when absent the view multiplier is neutral (×1). */
   viewTimes?: ViewTimes;
 }
 
@@ -112,7 +111,8 @@ const toScoreEntry = (value: unknown): ScoreEntry | null => {
   return entry;
 };
 
-const COMPACT_PREFIX = 'v2~';
+/** Bumped whenever the scoring formula changes incompatibly; rankings in any other format are erased on read. */
+const COMPACT_PREFIX = 'v3~';
 const ENTRY_SEPARATOR = '~';
 const FIELD_SEPARATOR = '*';
 const MAX_NAME_LENGTH = 12;
@@ -124,7 +124,7 @@ const safeToken = (text: string) => text.replace(/[^A-Za-z0-9._-]/g, '_');
 
 /**
  * Compact text form used for persistence, small enough for 20 entries to fit
- * a cookie (~4 KB): `v2~` then entries joined by `~`, fields by `*`:
+ * a cookie (~4 KB): `v3~` then entries joined by `~`, fields by `*`:
  * id, time, optimalTime, difficulty, visualEffect, epoch seconds, treasureBase,
  * treasuresFound, treasuresTotal, name (ASCII letters, digits and `._-`, 12 max), then the seconds spent in
  * first person, third person and the aerial view (all empty when unknown). The score is not stored: it is
@@ -180,16 +180,18 @@ const fromCompact = (text: string): unknown => {
   };
 };
 
-/** Parses the compact form or the legacy JSON array of full entries; invalid input yields no entries. */
-export const decodeScores = (raw: string): ScoreEntry[] => {
-  const candidates: unknown[] = raw.startsWith(COMPACT_PREFIX)
-    ? raw.slice(COMPACT_PREFIX.length).split(ENTRY_SEPARATOR).filter(Boolean).map(fromCompact)
-    : (() => {
-        const parsed: unknown = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-      })();
-  return candidates.map(toScoreEntry).filter((e): e is ScoreEntry => e !== null);
-};
+/** True when the stored text is in the current format; anything else belongs to an earlier version. */
+const isCurrentFormat = (raw: string): boolean => raw.startsWith(COMPACT_PREFIX);
+
+/** Parses the compact form; entries that fail validation are dropped. */
+export const decodeScores = (raw: string): ScoreEntry[] =>
+  raw
+    .slice(COMPACT_PREFIX.length)
+    .split(ENTRY_SEPARATOR)
+    .filter(Boolean)
+    .map(fromCompact)
+    .map(toScoreEntry)
+    .filter((e): e is ScoreEntry => e !== null);
 
 /** Scores are derived from time + settings, so recompute to follow the current formula. */
 const rescore = (entry: ScoreEntry): ScoreEntry =>
@@ -218,6 +220,11 @@ export const createHighScoreStore = ({
     try {
       const raw = storage?.getItem(HIGH_SCORES_STORAGE_KEY);
       if (!raw) return [];
+      if (!isCurrentFormat(raw)) {
+        // Rankings from an earlier version were scored with another formula: erase them.
+        storage?.removeItem(HIGH_SCORES_STORAGE_KEY);
+        return [];
+      }
       return decodeScores(raw)
         .map(rescore)
         .sort(byScoreDesc)
@@ -289,18 +296,35 @@ export const createHighScoreStore = ({
 
 export type HighScoreStore = ReturnType<typeof createHighScoreStore>;
 
+/**
+ * Removes rankings in an earlier format from every store. Done per store because the replicated
+ * storage hides unusable values, so the copies would otherwise linger unseen in the cookie and localStorage.
+ */
+export const eraseOutdatedScores = (stores: KeyValueStorage[]): void => {
+  for (const store of stores) {
+    try {
+      const raw = store.getItem(HIGH_SCORES_STORAGE_KEY);
+      if (raw && !isCurrentFormat(raw)) store.removeItem(HIGH_SCORES_STORAGE_KEY);
+    } catch {
+      // An unavailable store has nothing we can erase.
+    }
+  }
+};
+
 const browserStorage = (): KeyValueStorage | null => {
   try {
     if (typeof window === 'undefined') return null;
+    const stores = [
+      createCookieStorage({
+        doc: document,
+        path: import.meta.env.BASE_URL,
+        secure: window.location.protocol === 'https:',
+      }),
+      window.localStorage,
+    ];
+    eraseOutdatedScores(stores);
     return createReplicatedStorage(
-      [
-        createCookieStorage({
-          doc: document,
-          path: import.meta.env.BASE_URL,
-          secure: window.location.protocol === 'https:',
-        }),
-        window.localStorage,
-      ],
+      stores,
       // A damaged cookie must not hide intact scores in localStorage.
       (raw) => decodeScores(raw).length > 0,
     );
