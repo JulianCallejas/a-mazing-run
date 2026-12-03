@@ -131,3 +131,14 @@ describe('ground fog colour', () => {
     }
   });
 });
+
+describe('mist puffs', () => {
+  it('only the fog weather has them, at a valid density', () => {
+    for (const effect of EFFECTS) {
+      const { mist } = ATMOSPHERES[effect];
+      expect(mist).toBeGreaterThanOrEqual(0);
+      expect(mist).toBeLessThanOrEqual(1);
+    }
+    expect(EFFECTS.filter((effect) => ATMOSPHERES[effect].mist > 0)).toEqual(['FOG']);
+  });
+});

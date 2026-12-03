@@ -11,6 +11,7 @@ import SkyAndHorizon from './world/SkyAndHorizon';
 import Weather from './world/Weather';
 import Lighting from './world/Lighting';
 import WeatherFog from './world/WeatherFog';
+import MistPuffs from './world/MistPuffs';
 import PostFX from './world/PostFX';
 import Perimeter from './world/Perimeter';
 
@@ -46,6 +47,7 @@ const MazeWorld = ({ maze, focus, effect, cameraMode, celebrating = false }: Maz
       <Torches torches={dressing.torches} focus={focus} atmosphere={atmosphere} />
       <ExitGate gate={dressing.exitGate} celebrating={celebrating} />
       <Weather kind={atmosphere.weather} focus={focus} />
+      <MistPuffs density={atmosphere.mist} focus={focus} />
       <PostFX lens={atmosphere.lens} hazeColor={atmosphere.fog.groundColor} />
     </>
   );
