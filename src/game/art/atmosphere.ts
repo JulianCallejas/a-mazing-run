@@ -15,6 +15,10 @@ export interface Atmosphere {
    * hero. Lower is harder: this is what the weather multiplier in the score pays for.
    */
   visibility: { near: number; far: number };
+  /** Snow gusts: at their peak the visible distance shrinks by `depth` (0..1); 0 disables them. */
+  gust: { depth: number; period: number };
+  /** Extra visible distance at the peak of a lightning flash; 0 disables it. */
+  flashReveal: number;
   sky: { zenith: string; horizon: string; stars: number };
   moon: { color: string; intensity: number };
   hemisphere: { sky: string; ground: string; intensity: number };
@@ -32,6 +36,8 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
   NONE: {
     fog: { color: '#0b1020', near: 16, far: 46 },
     visibility: { near: 16, far: 46 },
+    gust: { depth: 0, period: 1 },
+    flashReveal: 0,
     sky: { zenith: '#04060f', horizon: '#1b2440', stars: 1 },
     moon: { color: '#a9bcff', intensity: 2.3 },
     hemisphere: { sky: '#6a7cab', ground: '#2e241b', intensity: 1.0 },
@@ -45,6 +51,8 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
   FOG: {
     fog: { color: '#1c222b', near: 2.5, far: 15 },
     visibility: { near: 1.5, far: 9 },
+    gust: { depth: 0, period: 1 },
+    flashReveal: 0,
     sky: { zenith: '#151a22', horizon: '#2a313c', stars: 0 },
     moon: { color: '#9aa7bd', intensity: 1.0 },
     hemisphere: { sky: '#7b8797', ground: '#2e2820', intensity: 1.05 },
@@ -58,6 +66,8 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
   SNOW: {
     fog: { color: '#7d8aa0', near: 4, far: 19 },
     visibility: { near: 3, far: 14 },
+    gust: { depth: 0.35, period: 14 },
+    flashReveal: 0,
     sky: { zenith: '#3a4458', horizon: '#8d9ab0', stars: 0 },
     moon: { color: '#d8e4ff', intensity: 1.3 },
     hemisphere: { sky: '#c3d0e6', ground: '#4a4744', intensity: 0.8 },
@@ -71,6 +81,8 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
   RAIN: {
     fog: { color: '#10161f', near: 5, far: 21 },
     visibility: { near: 4, far: 20 },
+    gust: { depth: 0, period: 1 },
+    flashReveal: 14,
     sky: { zenith: '#05080d', horizon: '#1a2330', stars: 0 },
     moon: { color: '#8fa3c2', intensity: 1.1 },
     hemisphere: { sky: '#4a5b78', ground: '#1a1611', intensity: 0.85 },
@@ -93,11 +105,25 @@ export const fogRange = (
   atmosphere: Atmosphere,
   cameraDistance: number,
   aerialBlend: number,
+  /** `gust` and `flash` are 0..1 intensities from `gustAmount()` and the lightning strobe. */
+  pulse: { gust: number; flash: number } = { gust: 0, flash: 0 },
 ): { near: number; far: number } => {
   const t = Math.min(1, Math.max(0, aerialBlend));
   const mix = (ground: number, aerial: number) => ground + (aerial - ground) * t;
+  const shrink = 1 - atmosphere.gust.depth * pulse.gust;
+  const reveal = atmosphere.flashReveal * pulse.flash;
   return {
-    near: mix(atmosphere.visibility.near + cameraDistance, atmosphere.fog.near),
-    far: mix(atmosphere.visibility.far + cameraDistance, atmosphere.fog.far),
+    near: mix(atmosphere.visibility.near + cameraDistance, atmosphere.fog.near) * shrink,
+    far: mix(atmosphere.visibility.far + cameraDistance, atmosphere.fog.far) * shrink + reveal,
   };
+};
+
+/**
+ * Slow, irregular 0..1 gust intensity: two out-of-phase waves, so the whiteout comes and
+ * goes without a fixed rhythm. Deterministic in time, so it needs no random state.
+ */
+export const gustAmount = (time: number, period: number): number => {
+  const tau = Math.PI * 2;
+  const wave = Math.sin((time * tau) / period) * Math.sin((time * tau) / (period * 0.37) + 1.3);
+  return Math.min(1, Math.max(0, wave * 0.5 + 0.5) ** 2);
 };

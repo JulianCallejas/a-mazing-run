@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ATMOSPHERES, fogRange } from './atmosphere';
+import { ATMOSPHERES, fogRange, gustAmount } from './atmosphere';
 import { GAME_CONFIG } from '../../utils/constants';
 import type { VisualEffect } from '../core/scoring';
 
@@ -49,5 +49,38 @@ describe('fogRange', () => {
     expect(half.far).toBeCloseTo((atmosphere.visibility.far + 10 + atmosphere.fog.far) / 2);
     expect(fogRange(atmosphere, 10, 3)).toEqual(fogRange(atmosphere, 10, 1));
     expect(fogRange(atmosphere, 10, -1)).toEqual(fogRange(atmosphere, 10, 0));
+  });
+});
+
+describe('gusts and lightning', () => {
+  it('only snow has gusts and only rain has a flash reveal', () => {
+    const gusty = EFFECTS.filter((effect) => ATMOSPHERES[effect].gust.depth > 0);
+    const flashy = EFFECTS.filter((effect) => ATMOSPHERES[effect].flashReveal > 0);
+    expect(gusty).toEqual(['SNOW']);
+    expect(flashy).toEqual(['RAIN']);
+  });
+
+  it('a gust at its peak shrinks snow visibility by its depth, never below zero', () => {
+    const snow = ATMOSPHERES.SNOW;
+    const calm = fogRange(snow, 0, 0, { gust: 0, flash: 0 });
+    const peak = fogRange(snow, 0, 0, { gust: 1, flash: 0 });
+    expect(peak.far).toBeCloseTo(calm.far * (1 - snow.gust.depth));
+    expect(peak.far).toBeGreaterThan(0);
+  });
+
+  it('a lightning flash adds its reveal distance, and nothing without rain', () => {
+    const rain = ATMOSPHERES.RAIN;
+    const dark = fogRange(rain, 0, 0, { gust: 0, flash: 0 });
+    const lit = fogRange(rain, 0, 0, { gust: 0, flash: 1 });
+    expect(lit.far - dark.far).toBe(rain.flashReveal);
+    expect(fogRange(ATMOSPHERES.FOG, 0, 0, { gust: 0, flash: 1 })).toEqual(ATMOSPHERES.FOG.visibility);
+  });
+
+  it('gustAmount stays within 0..1 and actually varies', () => {
+    const samples = Array.from({ length: 200 }, (_, i) => gustAmount(i * 0.5, 14));
+    expect(Math.min(...samples)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...samples)).toBeLessThanOrEqual(1);
+    expect(Math.max(...samples)).toBeGreaterThan(0.5);
+    expect(Math.min(...samples)).toBeLessThan(0.1);
   });
 });

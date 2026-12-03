@@ -1,8 +1,9 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Fog, MathUtils } from 'three';
-import { fogRange, type Atmosphere } from '../../art/atmosphere';
+import { fogRange, gustAmount, type Atmosphere } from '../../art/atmosphere';
 import type { CameraMode } from '../../core/controls';
+import { weatherSignals } from './weatherSignals';
 
 /** Same damping rate as the camera rig's aerial blend, so fog and view change together. */
 const AERIAL_BLEND_RATE = 4.5;
@@ -19,18 +20,22 @@ interface WeatherFogProps {
 /**
  * Scene fog whose distances follow the camera: the weather's visibility radius is
  * measured from the hero in first and third person, and from the camera in the aerial map.
+ * Snow gusts and lightning flashes briefly change it.
  */
 const WeatherFog = ({ atmosphere, cameraMode, focus }: WeatherFogProps) => {
   const fog = useRef<Fog>(null);
   const aerialBlend = useRef(cameraMode === 'aerial' ? 1 : 0);
 
-  useFrame(({ camera }, delta) => {
+  useFrame(({ camera, clock }, delta) => {
     aerialBlend.current = MathUtils.damp(aerialBlend.current, cameraMode === 'aerial' ? 1 : 0, AERIAL_BLEND_RATE, Math.min(delta, 0.1));
     if (!fog.current) return;
     const dx = camera.position.x - focus.x;
     const dy = camera.position.y - HERO_HEAD_Y;
     const dz = camera.position.z - focus.z;
-    const range = fogRange(atmosphere, Math.hypot(dx, dy, dz), aerialBlend.current);
+    const range = fogRange(atmosphere, Math.hypot(dx, dy, dz), aerialBlend.current, {
+      gust: atmosphere.gust.depth > 0 ? gustAmount(clock.elapsedTime, atmosphere.gust.period) : 0,
+      flash: weatherSignals.flash,
+    });
     fog.current.near = range.near;
     fog.current.far = range.far;
   });
