@@ -66,6 +66,12 @@ const flameGeometry = () => {
   return new LatheGeometry(points, 10);
 };
 
+/** Halo sprite size on a clear night; the weather scales it (light scatters in the air). */
+const TORCH_HALO_SIZE = 0.6;
+/** Camera heights between which the weather halo fades back to the plain glow (aerial view). */
+const HALO_FADE_FROM = 3;
+const HALO_FADE_SPAN = 6;
+
 const GLOW_VERTEX = /* glsl */ `
   uniform float uTime;
   uniform float uSize;
@@ -145,7 +151,7 @@ const Torches = ({ torches, focus, atmosphere }: TorchesProps) => {
     const glowMaterial = new ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
-        uSize: { value: 0.6 },
+        uSize: { value: TORCH_HALO_SIZE },
         uScale: { value: 400 },
         uMap: { value: getTextures().glow },
         uColor: { value: new Color(atmosphere.torch.color).multiplyScalar(0.9) },
@@ -185,8 +191,11 @@ const Torches = ({ torches, focus, atmosphere }: TorchesProps) => {
 
   const scratch = useMemo(() => ({ object: new Object3D(), distances: [] as number[] }), []);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     const t = clock.elapsedTime;
+    // The wider weather halo belongs to the ground views; the aerial map keeps the plain glow.
+    const ground = Math.min(1, Math.max(0, 1 - (camera.position.y - HALO_FADE_FROM) / HALO_FADE_SPAN));
+    setUniform(glowRef.current, 'uSize', TORCH_HALO_SIZE * (1 + (atmosphere.torchHalo - 1) * ground));
     setUniform(glowRef.current, 'uTime', t);
     setUniform(glowRef.current, 'uScale', drawingHeight / 2);
 

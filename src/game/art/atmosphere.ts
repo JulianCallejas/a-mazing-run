@@ -42,6 +42,8 @@ export interface Atmosphere {
   lens: LensStyle;
   /** 0..1 density of the drifting mist puffs around the hero; 0 disables them. */
   mist: number;
+  /** Multiplies the size of the torch halos: moist air scatters their light into a wider glow. */
+  torchHalo: number;
   sky: { zenith: string; horizon: string; stars: number };
   moon: { color: string; intensity: number };
   hemisphere: { sky: string; ground: string; intensity: number };
@@ -64,6 +66,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
     lanternReach: 1,
     lens: { vignette: 0.55, desaturate: 0, darken: 0, haze: 0, drops: 0, frost: 0 },
     mist: 0,
+    torchHalo: 1,
     sky: { zenith: '#04060f', horizon: '#1b2440', stars: 1 },
     moon: { color: '#a9bcff', intensity: 2.3 },
     hemisphere: { sky: '#6a7cab', ground: '#2e241b', intensity: 1.0 },
@@ -82,6 +85,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
     lanternReach: 0.7,
     lens: { vignette: 0.7, desaturate: 0.15, darken: 0, haze: 0.3, drops: 0, frost: 0 },
     mist: 1,
+    torchHalo: 2.2,
     sky: { zenith: '#151a22', horizon: '#2a313c', stars: 0 },
     moon: { color: '#9aa7bd', intensity: 1.0 },
     hemisphere: { sky: '#7b8797', ground: '#2e2820', intensity: 1.05 },
@@ -100,6 +104,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
     lanternReach: 0.9,
     lens: { vignette: 0.6, desaturate: 0.05, darken: 0, haze: 0.1, drops: 0, frost: 0.55 },
     mist: 0,
+    torchHalo: 1.3,
     sky: { zenith: '#3a4458', horizon: '#8d9ab0', stars: 0 },
     moon: { color: '#d8e4ff', intensity: 1.3 },
     hemisphere: { sky: '#c3d0e6', ground: '#4a4744', intensity: 0.8 },
@@ -118,6 +123,7 @@ export const ATMOSPHERES: Record<VisualEffect, Atmosphere> = {
     lanternReach: 0.9,
     lens: { vignette: 0.65, desaturate: 0.25, darken: 0.12, haze: 0, drops: 0.85, frost: 0 },
     mist: 0,
+    torchHalo: 1.3,
     sky: { zenith: '#05080d', horizon: '#1a2330', stars: 0 },
     moon: { color: '#8fa3c2', intensity: 1.1 },
     hemisphere: { sky: '#4a5b78', ground: '#1a1611', intensity: 0.85 },

@@ -161,3 +161,12 @@ describe('aerial fog stays steady', () => {
     }
   });
 });
+
+describe('torch halo', () => {
+  it('is unchanged on a clear night and widest in fog', () => {
+    expect(ATMOSPHERES.NONE.torchHalo).toBe(1);
+    const halos = EFFECTS.map((effect) => ATMOSPHERES[effect].torchHalo);
+    expect(Math.min(...halos)).toBeGreaterThanOrEqual(1);
+    expect(Math.max(...halos)).toBe(ATMOSPHERES.FOG.torchHalo);
+  });
+});
