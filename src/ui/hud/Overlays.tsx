@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Crown, House, Play, RotateCcw, Skull, Smartphone, SmartphoneNfc, Volume2, VolumeX } from 'lucide-react';
-import { formatTime, type Difficulty, type VisualEffect } from '../../game/core/scoring';
+import { formatTime, viewMultiplier, type Difficulty, type VisualEffect } from '../../game/core/scoring';
 import type { ScoreEntry } from '../../game/core/highScores';
 import { difficultyInfo, weatherInfo } from '../options';
 import { hapticsSupported } from '../../utils/haptics';
@@ -140,7 +140,7 @@ export const ResultOverlay = ({ outcome, entry, rank, survived, difficulty, effe
                 {rank === 1 ? 'A new legend — first in the Hall of Fame!' : `Rank #${rank} in the Hall of Fame`}
               </p>
             )}
-            <dl className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
+            <dl className="mt-5 grid grid-cols-2 sm:grid-cols-5 gap-2 text-sm">
               <div className="bg-iron-800/70 py-2">
                 <dt className="font-label text-parchment-500">Time</dt>
                 <dd className="numeric text-parchment-100">{formatTime(entry.time)}</dd>
@@ -159,6 +159,10 @@ export const ResultOverlay = ({ outcome, entry, rank, survived, difficulty, effe
                 <dt className="font-label text-parchment-500">{weather.label}</dt>
                 <dd className="numeric text-parchment-100">×{weather.multiplier}</dd>
               </div>
+              <div className="bg-iron-800/70 py-2">
+                <dt className="font-label text-parchment-500">View</dt>
+                <dd className="numeric text-parchment-100">×{Number(viewMultiplier(entry.viewTimes).toFixed(2))}</dd>
+              </div>
             </dl>
             {entry.treasuresTotal !== undefined && entry.treasuresTotal > 0 && (
               <p className="mt-3 font-label text-sm text-parchment-300">
@@ -166,7 +170,12 @@ export const ResultOverlay = ({ outcome, entry, rank, survived, difficulty, effe
                 {(entry.treasureBase ?? 0) > 0 && (
                   <span className="numeric text-gold-300">
                     {' '}
-                    +{Math.round((entry.treasureBase ?? 0) * difficultyInfo(difficulty).multiplier * weather.multiplier)}
+                    +{Math.round(
+                      (entry.treasureBase ?? 0) *
+                        difficultyInfo(difficulty).multiplier *
+                        weather.multiplier *
+                        viewMultiplier(entry.viewTimes),
+                    )}
                   </span>
                 )}
               </p>

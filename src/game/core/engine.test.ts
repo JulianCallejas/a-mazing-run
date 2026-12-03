@@ -75,6 +75,45 @@ describe('game state machine', () => {
   });
 });
 
+describe('time per view', () => {
+  it('starts in first person and attributes active time to the current view', () => {
+    const engine = soloEngine();
+    engine.start();
+    advance(engine, 1);
+    engine.setViewMode('aerial');
+    advance(engine, 2);
+    engine.setViewMode('third-person');
+    advance(engine, 0.5);
+
+    const times = engine.viewTimes;
+    expect(times['first-person']).toBeCloseTo(1, 1);
+    expect(times.aerial).toBeCloseTo(2, 1);
+    expect(times['third-person']).toBeCloseTo(0.5, 1);
+    const sum = times['first-person'] + times['third-person'] + times.aerial;
+    expect(sum).toBeCloseTo(engine.elapsed, 5);
+  });
+
+  it('does not count ready or paused time', () => {
+    const engine = soloEngine();
+    advance(engine, 1);
+    engine.start();
+    advance(engine, 1);
+    engine.pause();
+    advance(engine, 3);
+
+    expect(engine.viewTimes['first-person']).toBeCloseTo(1, 1);
+  });
+
+  it('exposes a snapshot so callers cannot mutate the engine tally', () => {
+    const engine = soloEngine();
+    engine.start();
+    advance(engine, 1);
+    engine.viewTimes.aerial = 999;
+
+    expect(engine.viewTimes.aerial).toBe(0);
+  });
+});
+
 describe('player grid movement', () => {
   it('moves one tile in 0.4 s and interpolates in between', () => {
     const engine = soloEngine();

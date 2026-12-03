@@ -222,6 +222,7 @@ const GameScreen: React.FC = () => {
               difficulty,
               visualEffect,
               treasureBase: run.engine.treasurePoints,
+              viewTimes: run.engine.viewTimes,
               treasuresFound: run.engine.treasuresFound,
               treasuresTotal: run.engine.treasures.length,
             });
@@ -248,6 +249,11 @@ const GameScreen: React.FC = () => {
     },
     [difficulty, visualEffect, announce, run.engine],
   );
+
+  // The engine attributes play time to the view on screen (scoring rewards the harder views).
+  useEffect(() => {
+    engine.setViewMode(cameraMode);
+  }, [engine, cameraMode]);
 
   const handleFrame = useCallback(() => {
     const threat = hud.current?.update(engine, performance.now() / 1000, guardiansAwake.current) ?? 0;

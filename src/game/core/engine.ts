@@ -2,7 +2,8 @@ import { GAME_CONFIG } from '../../utils/constants';
 import { Cell, distancesFrom, isWalkable, type GridPoint, type Maze } from './maze';
 import { findPath } from './pathfinding';
 import { createRandom, shuffle } from './random';
-import type { Difficulty } from './scoring';
+import type { CameraMode } from './controls';
+import { emptyViewTimes, type Difficulty, type ViewTimes } from './scoring';
 import { LANTERN_BOOST_SECONDS, treasureBasePoints, type Treasure, type TreasureKind } from './treasures';
 
 export type Direction = 'north' | 'east' | 'south' | 'west';
@@ -153,6 +154,8 @@ export const createGameEngine = (options: GameEngineOptions) => {
 
   let status: GameStatus = 'ready';
   let elapsed = 0;
+  let view: CameraMode = 'first-person';
+  const viewSeconds = emptyViewTimes();
   let accumulator = 0;
   let awakened = false;
   let queued: Direction | null = null;
@@ -251,6 +254,7 @@ export const createGameEngine = (options: GameEngineOptions) => {
 
   const tick = (dt: number): void => {
     elapsed += dt;
+    viewSeconds[view] += dt;
     tickPlayer(dt);
     if (status !== 'playing') return;
 
@@ -282,6 +286,15 @@ export const createGameEngine = (options: GameEngineOptions) => {
     /** Seconds of active play (excludes ready and paused time). */
     get elapsed(): number {
       return elapsed;
+    },
+
+    /** Seconds of active play spent in each camera view (a copy; scoring weights them by view). */
+    get viewTimes(): ViewTimes {
+      return { ...viewSeconds };
+    },
+    /** Tells the engine which view is on screen; subsequent play time is attributed to it. */
+    setViewMode(mode: CameraMode): void {
+      view = mode;
     },
 
     /** Hidden treasures; mutated in place as they are collected. */
