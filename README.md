@@ -57,7 +57,7 @@ Reach the golden gate before a guardian catches you. The faster you escape, the 
   - Efficiency is the fastest possible escape of the maze divided by your time (capped at 1).
   - Trial multipliers: Easy ×1, Medium ×1.5, Hard ×2.8, Very Hard ×3.6.
   - Weather multipliers: Fog ×1.25, Snow ×1.15, Rain ×1.08.
-  - View multiplier: first person ×1.3, third person ×1, aerial ×0.7, averaged by the time spent in each view.
+  - View multiplier: first person ×1.3, chase view ×1, map view ×0.7, averaged by the time spent in each view.
   - The top 20 scores are kept in a cookie mirrored to `localStorage` under `amazing-run-scores`. When the scoring format changes, rankings saved by an earlier version are erased on the next visit.
 
 ### What you'll see

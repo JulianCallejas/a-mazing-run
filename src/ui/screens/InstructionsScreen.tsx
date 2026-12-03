@@ -125,8 +125,8 @@ const InstructionsScreen: React.FC = () => (
         })}
       </ul>
       <p className="mt-3">
-        The view multiplier rewards the harder views, averaged by the time you spend in each: first person ×1.3, third
-        person ×1, aerial map ×0.7. It also scales treasure points.
+        The view multiplier rewards the harder views, averaged by the time you spend in each: first person ×1.3, chase
+        view ×1, map view ×0.7. It also scales treasure points.
       </p>
       <p className="mt-3">The twenty best escapes are kept in the Hall of Fame on this device.</p>
     </Section>
