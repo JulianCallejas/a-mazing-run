@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
-import { classifySwipe, swipeToAction, type CameraMode, type Swipe } from '../../game/core/controls';
+import { classifySwipe, swipeToAction, isCameraRelative, type CameraMode, type Swipe } from '../../game/core/controls';
 import type { GameIntents } from '../../game/scene/useGameInput';
 import { buzz } from '../../utils/haptics';
 
@@ -38,7 +38,7 @@ interface Gesture {
 
 /**
  * Full-screen swipe layer for touch devices. Swipe sets the direction (it keeps
- * going after you lift the finger); tap stops. Chase view: up/down walk
+ * going after you lift the finger); tap stops. First/third person view: up/down walk
  * forward/back, left/right turn once per gesture. Map view: the swipe is the
  * absolute direction. Emits the same intents as the keyboard.
  */
@@ -146,7 +146,7 @@ const TouchControls = ({ intents, mode, active, vibrationEnabled, runId }: Touch
       )}
       {showHint && (
         <p className="pointer-events-none absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-sm text-parchment-100/70">
-          {mode === 'third-person'
+          {isCameraRelative(mode)
             ? 'Swipe up/down to walk, sideways to turn, tap to stop'
             : 'Swipe to move in that direction, tap to stop'}
         </p>

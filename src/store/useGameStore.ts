@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, devtools, persist } from 'zustand/middleware';
 import { GAME_CONFIG } from '../utils/constants';
-import type { CameraMode } from '../game/core/controls';
+import { nextCameraMode, type CameraMode } from '../game/core/controls';
 import type { Difficulty, VisualEffect } from '../game/core/scoring';
 
 /**
@@ -34,13 +34,15 @@ interface SettingsActions {
 export const initialSettings: SettingsState = {
   difficulty: 'MEDIUM',
   visualEffect: 'NONE',
-  cameraMode: 'third-person',
+  cameraMode: 'first-person',
   soundEnabled: true,
   vibrationEnabled: true,
   musicEnabled: true,
   soundVolume: 0.7,
   musicVolume: 0.5,
 };
+
+const CAMERA_MODES: readonly CameraMode[] = ['first-person', 'third-person', 'aerial'];
 
 const clampVolume = (volume: number) => Math.min(1, Math.max(0, volume));
 
@@ -59,7 +61,7 @@ export const sanitizeSettings = (raw: unknown): Partial<SettingsState> => {
   const out: Partial<SettingsState> = {};
   if (isKey(GAME_CONFIG.DIFFICULTY, saved.difficulty)) out.difficulty = saved.difficulty as Difficulty;
   if (isKey(GAME_CONFIG.VISUAL_EFFECTS, saved.visualEffect)) out.visualEffect = saved.visualEffect as VisualEffect;
-  if (saved.cameraMode === 'third-person' || saved.cameraMode === 'aerial') out.cameraMode = saved.cameraMode;
+  if (CAMERA_MODES.includes(saved.cameraMode as CameraMode)) out.cameraMode = saved.cameraMode as CameraMode;
   for (const key of ['soundEnabled', 'vibrationEnabled', 'musicEnabled'] as const) {
     if (typeof saved[key] === 'boolean') out[key] = saved[key];
   }
@@ -90,11 +92,7 @@ const useGameStore = create<SettingsState & SettingsActions>()(
       setVisualEffect: (visualEffect) => set({ visualEffect }, false, 'setVisualEffect'),
       setCameraMode: (cameraMode) => set({ cameraMode }, false, 'setCameraMode'),
       toggleCameraMode: () =>
-        set(
-          (s) => ({ cameraMode: s.cameraMode === 'third-person' ? 'aerial' : 'third-person' }),
-          false,
-          'toggleCameraMode',
-        ),
+        set((s) => ({ cameraMode: nextCameraMode(s.cameraMode) }), false, 'toggleCameraMode'),
       toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled }), false, 'toggleSound'),
       toggleVibration: () => set((s) => ({ vibrationEnabled: !s.vibrationEnabled }), false, 'toggleVibration'),
       toggleMusic: () => set((s) => ({ musicEnabled: !s.musicEnabled }), false, 'toggleMusic'),

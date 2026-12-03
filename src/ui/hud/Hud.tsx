@@ -7,6 +7,7 @@ import {
   Map as MapIcon,
   Menu,
   Pause,
+  PersonStanding,
   Play,
   RotateCcw,
   Smartphone,
@@ -16,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import type { GameEngine, GameStatus } from '../../game/core/engine';
-import type { CameraMode } from '../../game/core/controls';
+import { isCameraRelative, nextCameraMode, type CameraMode } from '../../game/core/controls';
 import { formatTime, type Difficulty, type VisualEffect } from '../../game/core/scoring';
 import { difficultyInfo, weatherInfo } from '../options';
 import GuardianHelmIcon from '../components/GuardianHelmIcon';
@@ -58,6 +59,13 @@ interface HudProps {
   onRestart: () => void;
   onExit: () => void;
 }
+
+/** The view button is labelled after the view it switches to. */
+const VIEW_BUTTON: Record<CameraMode, { label: string; icon: React.ReactNode }> = {
+  'first-person': { label: 'First-person view', icon: <Eye className="w-5 h-5" /> },
+  'third-person': { label: 'Chase view', icon: <PersonStanding className="w-5 h-5" /> },
+  aerial: { label: 'Map view', icon: <MapIcon className="w-5 h-5" /> },
+};
 
 const IconButton = ({
   label,
@@ -233,8 +241,8 @@ const Hud = ({
             <IconButton label={status === 'paused' ? 'Resume' : 'Pause'} onClick={onTogglePause} disabled={finished || status === 'ready'}>
               {status === 'paused' ? <Play className="w-5 h-5" /> : <Pause className="w-5 h-5" />}
             </IconButton>
-            <IconButton label={cameraMode === 'aerial' ? 'Chase view' : 'Map view'} onClick={onToggleCamera}>
-              {cameraMode === 'aerial' ? <Eye className="w-5 h-5" /> : <MapIcon className="w-5 h-5" />}
+            <IconButton label={VIEW_BUTTON[nextCameraMode(cameraMode)].label} onClick={onToggleCamera}>
+              {VIEW_BUTTON[nextCameraMode(cameraMode)].icon}
             </IconButton>
             {/* Wide screens show the secondary actions inline; narrow (portrait) ones fold them into a hamburger menu. */}
             <IconButton label={soundEnabled ? 'Mute' : 'Unmute'} onClick={onToggleSound} className="!hidden sm:!inline-flex">
@@ -311,7 +319,7 @@ const Hud = ({
 
         <div className="flex items-end justify-between gap-4">
           <div className="panel px-3.5 py-2.5 text-sm text-parchment-300 space-y-1.5 hidden sm:block pointer-coarse:hidden">
-            {cameraMode === 'third-person' ? (
+            {isCameraRelative(cameraMode) ? (
               <>
                 <p className="flex items-center gap-1.5">
                   <kbd className="keycap">W</kbd>

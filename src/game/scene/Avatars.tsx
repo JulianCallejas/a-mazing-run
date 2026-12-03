@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { AdditiveBlending, MathUtils, type Group, type Mesh, type MeshBasicMaterial } from 'three';
 import type { Actor } from '../core/engine';
+import { FIRST_PERSON_BLEND_RATE } from './CameraRig';
 import { dampAngle, yawFromDirection } from '../core/cameraMath';
 import { advanceGait, createGait, gaitPose } from '../core/gait';
 import { buildHero, type HeroJoints } from '../art/characters/hero';
@@ -48,16 +49,27 @@ interface PlayerAvatarProps {
   outcome?: 'won' | 'lost' | null;
   /** 0..1 lantern boost (oil flask), read every frame. */
   boost?: () => number;
+  /**
+   * First-person view: hides the hero's meshes once the camera is at eye level, so it
+   * never sees the inside of its own head. The lantern light stays, so the corridor is still lit.
+   */
+  firstPerson?: boolean;
 }
+
+/** The body disappears once the camera is this far into the first-person view. */
+const HIDE_BODY_BLEND = 0.85;
 
 const LANTERN_BASE_DISTANCE = 4.5;
 
-export const PlayerAvatar = ({ actor, outcome = null, boost }: PlayerAvatarProps) => {
+export const PlayerAvatar = ({ actor, outcome = null, boost, firstPerson = false }: PlayerAvatarProps) => {
   const model = useMemo(() => buildHero(), []);
   const ending = useRef(0);
   const joints = useRef<HeroJoints | null>(null);
   const gait = useRef(createGait());
   const { root, place } = useRootFollow(actor);
+  const marks = useRef<Group>(null);
+  const bodyHidden = useRef(false);
+  const firstBlend = useRef(firstPerson ? 1 : 0);
 
   useLayoutEffect(() => {
     joints.current = model.joints;
@@ -69,6 +81,16 @@ export const PlayerAvatar = ({ actor, outcome = null, boost }: PlayerAvatarProps
     const j = joints.current;
     if (!place(dt) || !j) return;
     const t = clock.elapsedTime;
+
+    firstBlend.current = MathUtils.damp(firstBlend.current, firstPerson ? 1 : 0, FIRST_PERSON_BLEND_RATE, dt);
+    const hidden = firstBlend.current > HIDE_BODY_BLEND;
+    if (hidden !== bodyHidden.current) {
+      bodyHidden.current = hidden;
+      model.root.traverse((object) => {
+        if ((object as Mesh).isMesh) object.visible = !hidden;
+      });
+      if (marks.current) marks.current.visible = !hidden;
+    }
 
     const g = gait.current;
     advanceGait(g, actor.position.x, actor.position.z, dt, HERO_STRIDE);
@@ -124,6 +146,7 @@ export const PlayerAvatar = ({ actor, outcome = null, boost }: PlayerAvatarProps
   return (
     <group ref={root}>
       <primitive object={model.root} />
+      <group ref={marks}>
       <ContactShadow radius={0.32} />
       {/* Hero locator: drawn on top of walls so the hero is never lost behind masonry. */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]} renderOrder={10}>
@@ -138,6 +161,7 @@ export const PlayerAvatar = ({ actor, outcome = null, boost }: PlayerAvatarProps
           toneMapped={false}
         />
       </mesh>
+      </group>
     </group>
   );
 };

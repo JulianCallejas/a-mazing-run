@@ -30,7 +30,7 @@ const CONTROL_ROWS: Array<{ keys: string[]; chase: string; map: string }> = [
   { keys: ['S', '↓'], chase: 'Walk back (turn around)', map: 'Move south' },
   { keys: ['A', '←'], chase: 'Turn 90° left', map: 'Move west' },
   { keys: ['D', '→'], chase: 'Turn 90° right', map: 'Move east' },
-  { keys: ['C'], chase: 'Switch to map view', map: 'Back to chase view' },
+  { keys: ['C'], chase: 'Cycle the view: first person → chase → map', map: 'Back to first person' },
   { keys: ['Esc', 'P'], chase: 'Pause', map: 'Pause' },
 ];
 
@@ -50,7 +50,7 @@ const InstructionsScreen: React.FC = () => (
           <thead className="font-label text-parchment-500">
             <tr>
               <th className="py-1.5 pr-4 font-normal">Keys</th>
-              <th className="py-1.5 pr-4 font-normal">Chase view</th>
+              <th className="py-1.5 pr-4 font-normal">First person / chase view</th>
               <th className="py-1.5 font-normal">Map view</th>
             </tr>
           </thead>
@@ -68,11 +68,11 @@ const InstructionsScreen: React.FC = () => (
         </table>
       </div>
       <p className="mt-3 text-sm">
-        <strong>Touch screens:</strong> swipe to move and tap to stop. Chase view: swipe up to walk forward, down
+        <strong>Touch screens:</strong> swipe to move and tap to stop. First person and chase view: swipe up to walk forward, down
         to walk back, left or right to turn once. Map view: swipe in the direction you want to go — you keep
         moving until you swipe another way or tap.
       </p>
-      <p className="mt-3 text-sm">Mouse wheel zooms the chase camera. The minimap reveals only the halls you have walked.</p>
+      <p className="mt-3 text-sm">The game starts in first person; press C or the view button to cycle through chase and map views. Mouse wheel zooms the chase camera. The minimap reveals only the halls you have walked.</p>
     </Section>
 
     <Section title="The guardians" icon={<GuardianHelmIcon className="w-5 h-5" />}>

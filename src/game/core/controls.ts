@@ -1,6 +1,13 @@
 import type { Direction } from './engine';
 
-export type CameraMode = 'third-person' | 'aerial';
+export type CameraMode = 'first-person' | 'third-person' | 'aerial';
+
+/** View cycle: first person → third person → aerial → back to first person. */
+export const nextCameraMode = (mode: CameraMode): CameraMode =>
+  mode === 'first-person' ? 'third-person' : mode === 'third-person' ? 'aerial' : 'first-person';
+
+/** First and third person walk relative to the camera; only the aerial map uses absolute directions. */
+export const isCameraRelative = (mode: CameraMode): boolean => mode !== 'aerial';
 export type RelativeMove = 'forward' | 'back';
 export type MoveInput = RelativeMove | Direction;
 
@@ -41,11 +48,11 @@ export const classifySwipe = (dx: number, dy: number, threshold = SWIPE_THRESHOL
 };
 
 /**
- * Touch mapping. Third-person: up/down walk forward/back, left/right turn the
+ * Touch mapping. First/third person: up/down walk forward/back, left/right turn the
  * camera 90°. Aerial: the swipe direction is the absolute (north-up) direction.
  */
 export const swipeToAction = (swipe: Swipe, mode: CameraMode): InputAction => {
-  if (mode === 'third-person') {
+  if (isCameraRelative(mode)) {
     if (swipe === 'up') return { type: 'move', move: 'forward' };
     if (swipe === 'down') return { type: 'move', move: 'back' };
     return { type: 'turn', quarterTurns: swipe === 'left' ? -1 : 1 };
@@ -60,14 +67,14 @@ const LEFT = ['KeyA', 'ArrowLeft'];
 const RIGHT = ['KeyD', 'ArrowRight'];
 
 /**
- * Keyboard mapping. Third-person: forward/back move relative to the camera and
+ * Keyboard mapping. First/third person: forward/back move relative to the camera and
  * left/right turn the camera 90°. Aerial: absolute, north-up movement.
  */
 export const keyToAction = (code: string, mode: CameraMode): InputAction | null => {
   if (code === 'KeyC') return { type: 'toggle-camera' };
   if (code === 'Escape' || code === 'KeyP') return { type: 'pause' };
 
-  if (mode === 'third-person') {
+  if (isCameraRelative(mode)) {
     if (UP.includes(code)) return { type: 'move', move: 'forward' };
     if (DOWN.includes(code)) return { type: 'move', move: 'back' };
     if (LEFT.includes(code)) return { type: 'turn', quarterTurns: -1 };

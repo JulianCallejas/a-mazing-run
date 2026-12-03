@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeSettings } from './useGameStore';
+import { initialSettings, sanitizeSettings } from './useGameStore';
 import { WEATHER_ORDER } from '../ui/options';
 import { GAME_CONFIG } from '../utils/constants';
 
@@ -34,6 +34,15 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings({ soundVolume: 9, musicVolume: -3 })).toEqual({ soundVolume: 1, musicVolume: 0 });
     expect(sanitizeSettings(null)).toEqual({});
     expect(sanitizeSettings('x')).toEqual({});
+  });
+});
+
+describe('camera mode setting', () => {
+  it('defaults to first person and accepts every known mode', () => {
+    expect(initialSettings.cameraMode).toBe('first-person');
+    for (const cameraMode of ['first-person', 'third-person', 'aerial']) {
+      expect(sanitizeSettings({ cameraMode })).toEqual({ cameraMode });
+    }
   });
 });
 
