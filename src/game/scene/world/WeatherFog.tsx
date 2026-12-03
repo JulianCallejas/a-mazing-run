@@ -32,8 +32,10 @@ const WeatherFog = ({ atmosphere, cameraMode, focus }: WeatherFogProps) => {
     const dx = camera.position.x - focus.x;
     const dy = camera.position.y - HERO_HEAD_Y;
     const dz = camera.position.z - focus.z;
+    const gust = atmosphere.gust.depth > 0 ? gustAmount(clock.elapsedTime, atmosphere.gust.period) : 0;
+    weatherSignals.gust = gust;
     const range = fogRange(atmosphere, Math.hypot(dx, dy, dz), aerialBlend.current, {
-      gust: atmosphere.gust.depth > 0 ? gustAmount(clock.elapsedTime, atmosphere.gust.period) : 0,
+      gust,
       flash: weatherSignals.flash,
     });
     fog.current.near = range.near;

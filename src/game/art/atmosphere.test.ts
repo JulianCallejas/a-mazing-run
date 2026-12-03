@@ -93,3 +93,23 @@ describe('lantern reach', () => {
     expect(ATMOSPHERES.FOG.lanternReach).toBeLessThan(ATMOSPHERES.SNOW.lanternReach);
   });
 });
+
+describe('lens style', () => {
+  it('keeps every value within 0..1', () => {
+    for (const effect of EFFECTS) {
+      for (const value of Object.values(ATMOSPHERES[effect].lens)) {
+        expect(value).toBeGreaterThanOrEqual(0);
+        expect(value).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('gives each weather its own signature and the clear night none', () => {
+    const { NONE, FOG, SNOW, RAIN } = ATMOSPHERES;
+    expect({ ...NONE.lens, vignette: 0 }).toEqual({ vignette: 0, desaturate: 0, darken: 0, haze: 0, drops: 0, frost: 0 });
+    expect(RAIN.lens.drops).toBeGreaterThan(0);
+    expect(SNOW.lens.frost).toBeGreaterThan(0);
+    expect(FOG.lens.haze).toBeGreaterThan(SNOW.lens.haze);
+    expect([FOG.lens.drops, FOG.lens.frost, SNOW.lens.drops, RAIN.lens.frost]).toEqual([0, 0, 0, 0]);
+  });
+});
