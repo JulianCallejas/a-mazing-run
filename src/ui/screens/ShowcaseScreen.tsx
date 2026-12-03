@@ -69,7 +69,7 @@ const ShowcaseScreen: React.FC = () => {
         <Patrol />
         <PlayerAvatar actor={HERO} />
         <GuardianAvatar actor={GUARDIAN} target={HERO} />
-        <PostFX />
+        <PostFX lens={atmosphere.lens} hazeColor={atmosphere.fog.color} />
         <RenderDiagnosticsProbe />
       </Canvas>
     </div>
