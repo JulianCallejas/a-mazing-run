@@ -53,10 +53,12 @@ Reach the golden gate before a guardian catches you. The faster you escape, the 
 - **Maze:** 10×10 to 100×100 cells (0 path, 1 wall, 2 start, 3 exit), with complete wall collision. Size depends on difficulty: 15, 21, 27 or 33.
 - **Movement:** one tile every 0.4 s.
 - **Guardians:** A* pathfinding, after a short grace period. Easy and Medium have 1 guardian; Hard and Very Hard have 2. Their speed is 80%, 90%, 100% or 110% of yours.
-- **Score:** `multiplier × (1000 / seconds) + weather bonus`.
-  - Multipliers: Easy 0.9, Medium 1, Hard 1.05, Very Hard 1.1.
-  - Weather bonus: Fog +179, Snow +163, Storm +147.
-  - The top 10 scores are kept in `localStorage` under `amazing-run-scores`.
+- **Score:** `1000 × trial × weather × view × efficiency + treasure points × trial × weather × view`.
+  - Efficiency is the fastest possible escape of the maze divided by your time (capped at 1).
+  - Trial multipliers: Easy ×1, Medium ×1.5, Hard ×2.8, Very Hard ×3.6.
+  - Weather multipliers: Fog ×1.25, Snow ×1.15, Rain ×1.08.
+  - View multiplier: first person ×1.3, third person ×1, aerial ×0.7, averaged by the time spent in each view.
+  - The top 20 scores are kept in a cookie mirrored to `localStorage` under `amazing-run-scores`. When the scoring format changes, rankings saved by an earlier version are erased on the next visit.
 
 ### What you'll see
 
